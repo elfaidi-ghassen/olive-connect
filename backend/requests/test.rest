@@ -1,0 +1,88 @@
+GET hi
+@host = http://localhost:8085
+
+### Register ghassen (run once; may 400 if user already exists)
+POST {{host}}/api/auth/register
+Content-Type: application/json
+
+{
+  "username": "ghassen",
+  "password": "pass123"
+}
+
+### Register sami
+POST {{host}}/api/auth/register
+Content-Type: application/json
+
+{
+  "username": "sami",
+  "password": "pass123"
+}
+
+### Login as ghassen — capture the token
+# @name loginGhassen
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{
+  "username": "ghassen",
+  "password": "pass123"
+}
+
+### Login as sami — capture the token
+# @name loginSami
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{
+  "username": "sami",
+  "password": "pass123"
+}
+
+### Protected endpoint without token — expect 401
+GET {{host}}/api/notes
+
+### Create note as ghassen — capture the id
+# @name createGhassenNote
+POST {{host}}/api/notes
+Content-Type: application/json
+Authorization: Bearer {{loginGhassen.response.body.token}}
+
+{
+  "title": "ghassen note",
+  "content": "mine"
+}
+
+### List notes as ghassen — expect only ghassen's
+GET {{host}}/api/notes
+Authorization: Bearer {{loginGhassen.response.body.token}}
+
+### List notes as sami — expect []
+GET {{host}}/api/notes
+Authorization: Bearer {{loginSami.response.body.token}}
+
+### sami GETs ghassen's note by id — expect 404
+GET {{host}}/api/notes/{{createGhassenNote.response.body.id}}
+Authorization: Bearer {{loginSami.response.body.token}}
+
+### sami tries to DELETE ghassen's note — expect 404
+DELETE {{host}}/api/notes/{{createGhassenNote.response.body.id}}
+Authorization: Bearer {{loginSami.response.body.token}}
+
+### ghassen lists again — note should still be there
+GET {{host}}/api/notes
+Authorization: Bearer {{loginGhassen.response.body.token}}
+
+### ghassen updates his own note — expect 200 with updated body
+PUT {{host}}/api/notes/{{createGhassenNote.response.body.id}}
+Content-Type: application/json
+Authorization: Bearer {{loginGhassen.response.body.token}}
+
+{
+  "title": "ghassen note (edited)",
+  "content": "updated content"
+}
+
+### ghassen deletes his own note — expect 204
+DELETE {{host}}/api/notes/{{createGhassenNote.response.body.id}}
+Authorization: Bearer {{loginGhassen.response.body.token}}

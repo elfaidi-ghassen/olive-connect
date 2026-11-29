@@ -1,0 +1,53 @@
+package com.notes.app;
+
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.json.JsonMapper;
+import org.springframework.boot.CommandLineRunner;
+import org.springframework.context.annotation.Profile;
+import org.springframework.core.io.ClassPathResource;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Component;
+
+import java.io.InputStream;
+import java.util.List;
+import java.util.Map;
+
+@Component
+@Profile("dev")
+public class TestUserSeeder implements CommandLineRunner {
+
+    private final UserRepository userRepository;
+    private final PasswordEncoder passwordEncoder;
+    private final JsonMapper jsonMapper; // Changed here
+
+    public TestUserSeeder(UserRepository userRepository,
+                          PasswordEncoder passwordEncoder,
+                          JsonMapper jsonMapper) { // Changed here
+        this.userRepository = userRepository;
+        this.passwordEncoder = passwordEncoder;
+        this.jsonMapper = jsonMapper;
+    }
+
+    @Override
+    public void run(String... args) throws Exception {
+        ClassPathResource resource = new ClassPathResource("test-users.json");
+        try (InputStream in = resource.getInputStream()) {
+            // Jackson 3 recommends using TypeReference to handle generics
+            List<Map<String, String>> users = jsonMapper.readValue(
+                in,
+                new TypeReference<List<Map<String, String>>>() {}
+            );
+
+            for (Map<String, String> u : users) {
+                String username = u.get("username");
+                if (userRepository.findByUsername(username).isEmpty()) {
+                    User user = new User();
+                    user.setUsername(username);
+                    user.setPassword(passwordEncoder.encode(u.get("password")));
+                    userRepository.save(user);
+                    System.out.println("Seeded test user: " + username);
+                }
+            }
+        }
+    }
+}

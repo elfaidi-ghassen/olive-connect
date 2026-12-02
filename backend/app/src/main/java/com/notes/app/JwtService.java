@@ -15,12 +15,19 @@ public class JwtService {
         "a-very-long-secret-key-that-is-at-least-32-bytes!!".getBytes(StandardCharsets.UTF_8)
     );
 
-    public String generateToken(String username) {
+    // Updated: accepts both username and role
+    public String generateToken(String username, String role) {
         return Jwts.builder()
             .subject(username)
+            .claim("role", role)  // NEW: include role in JWT
             .issuedAt(new Date())
             .expiration(new Date(System.currentTimeMillis() + 86_400_000))
-            .signWith(key, Jwts.SIG.HS256)   // <-- pin HS256
+            .signWith(key, Jwts.SIG.HS256)
             .compact();
+    }
+    
+    // Keep old method for backward compatibility (optional)
+    public String generateToken(String username) {
+        return generateToken(username, "USER");
     }
 }

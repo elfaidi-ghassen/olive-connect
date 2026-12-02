@@ -6,6 +6,7 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.HashMap;
 import java.util.Map;
 
 @RestController
@@ -31,14 +32,22 @@ public class AuthController {
     public ResponseEntity<?> register(@RequestBody Map<String, String> body) {
         String username = body.get("username");
         String password = body.get("password");
+        String role = body.getOrDefault("role", "farmer"); // Default role
+        
         if (userRepository.findByUsername(username).isPresent()) {
             return ResponseEntity.badRequest().body("Username taken");
         }
+        
         User user = new User();
         user.setUsername(username);
         user.setPassword(passwordEncoder.encode(password));
+        user.setRole(role);
         userRepository.save(user);
-        return ResponseEntity.ok("Registered");
+        
+        Map<String, String> response = new HashMap<>();
+        response.put("message", "Registered");
+        response.put("role", role);
+        return ResponseEntity.ok(response);
     }
 
     @PostMapping("/login")
@@ -46,7 +55,23 @@ public class AuthController {
         authenticationManager.authenticate(
             new UsernamePasswordAuthenticationToken(body.get("username"), body.get("password"))
         );
-        String token = jwtService.generateToken(body.get("username"));
-        return ResponseEntity.ok(Map.of("token", token));
+        
+        // Get user to retrieve their role
+        User user = userRepository.findByUsername(body.get("username"))
+            .orElseThrow(() -> new RuntimeException("User not found"));
+        
+        // Handle null role - default to "farmer" if not set
+        String role = user.getRole() != null ? user.getRole() : "farmer";
+        
+        // Generate token with role
+        String token = jwtService.generateToken(body.get("username"), role);
+        
+        // Use HashMap instead of Map.of() to avoid NPE with null values
+        Map<String, String> response = new HashMap<>();
+        response.put("token", token);
+        response.put("role", role);
+        response.put("username", user.getUsername());
+        
+        return ResponseEntity.ok(response);
     }
 }

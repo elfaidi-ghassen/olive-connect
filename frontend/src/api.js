@@ -5,8 +5,21 @@ export function getToken() {
 }
 
 export function setToken(token) {
-  if (token) localStorage.setItem('token', token)
-  else localStorage.removeItem('token')
+  if (token) {
+    localStorage.setItem('token', token)
+  } else {
+    localStorage.removeItem('token')
+    localStorage.removeItem('role')
+    localStorage.removeItem('username')
+  }
+}
+
+export function getRole() {
+  return localStorage.getItem('role')
+}
+
+export function getUsername() {
+  return localStorage.getItem('username')
 }
 
 export async function apiFetch(path, options = {}) {

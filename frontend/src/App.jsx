@@ -1,24 +1,42 @@
 import { useEffect, useState } from 'react'
-import { apiFetch, getToken, setToken } from './api'
+import { apiFetch, getToken, setToken, getRole } from './api'
+import Dashboard from './Dashboard'
 import './App.css'
 
 export default function App() {
   const [token, setTokenState] = useState(getToken())
+  const [currentView, setCurrentView] = useState('dashboard') // 'dashboard' or 'notes'
 
   function handleLogin(newToken) {
     setToken(newToken)
     setTokenState(newToken)
+    setCurrentView('dashboard') // Always start at dashboard after login
   }
 
   function handleLogout() {
     setToken(null)
     setTokenState(null)
+    setCurrentView('dashboard')
+  }
+
+  function switchToNotes() {
+    setCurrentView('notes')
+  }
+
+  function switchToDashboard() {
+    setCurrentView('dashboard')
   }
 
   if (!token) {
     return <Login onLogin={handleLogin} />
   }
-  return <Notes onLogout={handleLogout} />
+
+  // Show either Dashboard or Notes based on currentView
+  if (currentView === 'dashboard') {
+    return <Dashboard onLogout={handleLogout} onViewNotes={switchToNotes} />
+  }
+  
+  return <Notes onLogout={handleLogout} onBackToDashboard={switchToDashboard} />
 }
 
 function Login({ onLogin }) {
@@ -58,6 +76,9 @@ function Login({ onLogin }) {
     }
 
     const data = await res.json()
+    // Store role and username along with token
+    localStorage.setItem('role', data.role)
+    localStorage.setItem('username', data.username)
     onLogin(data.token)
   }
 
@@ -108,7 +129,7 @@ function Login({ onLogin }) {
             {testUsers.map((u) => (
               <li key={u.username}>
                 <button type="button" className="link" onClick={() => fillUser(u)}>
-                  {u.username} / {u.password}
+                  {u.username} / {u.password} ({u.role || 'no role'})
                 </button>
               </li>
             ))}
@@ -118,7 +139,8 @@ function Login({ onLogin }) {
     </div>
   )
 }
-function Notes({ onLogout }) {
+
+function Notes({ onLogout, onBackToDashboard }) {
   const [notes, setNotes] = useState([])
   const [title, setTitle] = useState('')
   const [content, setContent] = useState('')
@@ -170,7 +192,10 @@ function Notes({ onLogout }) {
   return (
     <div className="container">
       <div className="header">
-        <h1>Notes</h1>
+        <div className="header-left">
+          <button className="back-button" onClick={onBackToDashboard}>← Dashboard</button>
+          <h1>Notes</h1>
+        </div>
         <button className="logout" onClick={onLogout}>Logout</button>
       </div>
 

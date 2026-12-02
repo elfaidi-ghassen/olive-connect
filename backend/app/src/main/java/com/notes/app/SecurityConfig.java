@@ -35,17 +35,35 @@ public class SecurityConfig {
             .sessionManagement(session ->
                 session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(auth -> auth
-            .requestMatchers("/api/auth/**", "/api/dev/**").permitAll()
-            .anyRequest().authenticated()
-        )
-
+                // Public endpoints
+                .requestMatchers("/api/auth/**").permitAll()
+                
+                // Dev endpoints (only in dev profile)
+                .requestMatchers("/api/dev/**").permitAll()
+                
+                // Role-based access examples:
+                // Admin only endpoints
+                .requestMatchers("/api/admin/**").hasRole("ADMIN")
+                
+                // Coordinator endpoints
+                .requestMatchers("/api/coordinators/**").hasAnyRole("COORDINATOR_GENERAL", "COORDINATOR_PRESSOIR")
+                
+                // Farmer endpoints (all authenticated users can access notes for now)
+                .requestMatchers("/api/notes/**").authenticated()
+                
+                // Dashboard - accessible by all authenticated users
+                .requestMatchers("/api/dashboard/**").authenticated()
+                
+                // Everything else requires authentication
+                .anyRequest().authenticated()
+            )
             .oauth2ResourceServer(oauth2 -> oauth2.jwt(jwt -> {}));
+        
         return http.build();
     }
 
     @Bean
     public JwtDecoder jwtDecoder() {
-        // Must match the key in JwtService
         SecretKeySpec key = new SecretKeySpec(
             "a-very-long-secret-key-that-is-at-least-32-bytes!!".getBytes(),
             "HmacSHA256"
@@ -68,5 +86,4 @@ public class SecurityConfig {
         return username -> repo.findByUsername(username)
             .orElseThrow(() -> new UsernameNotFoundException("User not found"));
     }
-
 }

@@ -18,11 +18,11 @@ public class TestUserSeeder implements CommandLineRunner {
 
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
-    private final JsonMapper jsonMapper; // Changed here
+    private final JsonMapper jsonMapper;
 
     public TestUserSeeder(UserRepository userRepository,
                           PasswordEncoder passwordEncoder,
-                          JsonMapper jsonMapper) { // Changed here
+                          JsonMapper jsonMapper) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.jsonMapper = jsonMapper;
@@ -32,7 +32,6 @@ public class TestUserSeeder implements CommandLineRunner {
     public void run(String... args) throws Exception {
         ClassPathResource resource = new ClassPathResource("test-users.json");
         try (InputStream in = resource.getInputStream()) {
-            // Jackson 3 recommends using TypeReference to handle generics
             List<Map<String, String>> users = jsonMapper.readValue(
                 in,
                 new TypeReference<List<Map<String, String>>>() {}
@@ -44,8 +43,9 @@ public class TestUserSeeder implements CommandLineRunner {
                     User user = new User();
                     user.setUsername(username);
                     user.setPassword(passwordEncoder.encode(u.get("password")));
+                    user.setRole(u.getOrDefault("role", "farmer")); // NEW: set role
                     userRepository.save(user);
-                    System.out.println("Seeded test user: " + username);
+                    System.out.println("Seeded test user: " + username + " with role: " + user.getRole());
                 }
             }
         }

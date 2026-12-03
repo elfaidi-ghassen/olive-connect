@@ -7,7 +7,6 @@ export function AuthProvider({ children }) {
   const [user, setUser] = useState(null)
   const [isLoading, setIsLoading] = useState(true)
 
-  // Initialize state from localStorage on mount
   useEffect(() => {
     const token = getToken()
     const role = getRole()
@@ -15,20 +14,26 @@ export function AuthProvider({ children }) {
     
     if (token && role && username) {
       setUser({ username, role })
+    } else {
+      if (token) apiSetToken(null)
     }
     setIsLoading(false)
   }, [])
 
   const login = (userData) => {
+      console.log("Context Login Called:", userData); // Debug log
+
+    // Ensure we always have a role
+    const role = userData.role || 'farmer'
     setUser({
       username: userData.username,
-      role: userData.role,
+      role: role,
     })
   }
 
   const logout = () => {
-    apiSetToken(null) // Clears localStorage
-    setUser(null)     // Updates React state immediately
+    apiSetToken(null)
+    setUser(null)
   }
 
   return (
@@ -40,8 +45,6 @@ export function AuthProvider({ children }) {
 
 export function useAuth() {
   const context = useContext(AuthContext)
-  if (!context) {
-    throw new Error('useAuth must be used within an AuthProvider')
-  }
+  if (!context) throw new Error('useAuth must be used within an AuthProvider')
   return context
 }

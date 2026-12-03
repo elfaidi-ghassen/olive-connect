@@ -4,19 +4,23 @@ import { useNavigate, useLocation } from 'react-router-dom'
 const menuItems = {
   admin: [
     { path: '/', label: 'Overview', icon: '📊' },
-    { path: '/users', label: 'User Management', icon: '👥' },
+    { path: '/admin/users', label: 'User Management', icon: '👥' },
+    { path: '/admin/settings', label: 'System Settings', icon: '⚙️' },
   ],
   coordinator_general: [
     { path: '/', label: 'Operations', icon: '📋' },
-    { path: '/farmers', label: 'Farmers', icon: '🌾' },
+    { path: '/coord-general/farmers', label: 'Farmers', icon: '🌾' },
+    { path: '/coord-general/reports', label: 'Reports', icon: '📈' },
   ],
   coordinator_pressoir: [
     { path: '/', label: 'Production', icon: '🏭' },
-    { path: '/quality', label: 'Quality Control', icon: '✅' },
+    { path: '/pressoir/quality', label: 'Quality Control', icon: '✅' },
+    { path: '/pressoir/inventory', label: 'Inventory', icon: '📦' },
   ],
   farmer: [
     { path: '/', label: 'My Dashboard', icon: '🏠' },
-    { path: '/tasks', label: 'Assigned Tasks', icon: '📝' },
+    { path: '/farmer/tasks', label: 'Assigned Tasks', icon: '📝' },
+    { path: '/farmer/weather', label: 'Weather & Alerts', icon: '🌤️' },
   ],
 }
 
@@ -25,7 +29,6 @@ export function Sidebar() {
   const navigate = useNavigate()
   const location = useLocation()
   
-  // Safety check: if user is null (shouldn't happen in protected layout, but good practice)
   if (!user) return null;
 
   const items = menuItems[user.role] || menuItems.farmer

@@ -9,55 +9,63 @@ import { FarmerDashboard } from './pages/dashboards/FarmerDashboard'
 import { CoordinatorGeneralDashboard } from './pages/dashboards/CoordinatorGeneralDashboard'
 import { CoordinatorPressoirDashboard } from './pages/dashboards/CoordinatorPressoirDashboard'
 
-// 1. Protected Layout Component
 function ProtectedLayout() {
-  const { isAuthenticated, isLoading } = useAuth()
-  if (isLoading) return <div className="min-h-screen flex items-center justify-center">Loading...</div>
-  if (!isAuthenticated) return <Navigate to="/login" replace />
+  const { isAuthenticated, isLoading } = useAuth();
+
+  console.log("ProtectedLayout: isLoading =", isLoading, "isAuthenticated =", isAuthenticated);
+
+  if (isLoading) {
+    return <div className="min-h-screen flex items-center justify-center bg-gray-50 font-mono text-olive-900">INITIALIZING...</div>;
+  }
+
+  if (!isAuthenticated) {
+    console.log("ProtectedLayout: Redirecting to /login");
+    return <Navigate to="/login" replace />;
+  }
+
   return (
     <Layout>
       <Outlet />
     </Layout>
-  )
+  );
 }
 
-// 2. Role-Based Dashboard Component
 function RoleBasedDashboard() {
-  const { user } = useAuth()
-  if (!user) return <Navigate to="/login" />
+  const { user } = useAuth();
+  if (!user) return <Navigate to="/login" />;
+
   switch (user.role) {
-    case 'admin': return <AdminDashboard />
-    case 'coordinator_general': return <CoordinatorGeneralDashboard />
-    case 'coordinator_pressoir': return <CoordinatorPressoirDashboard />
-    default: return <FarmerDashboard />
+    case 'admin': return <AdminDashboard />;
+    case 'coordinator_general': return <CoordinatorGeneralDashboard />;
+    case 'coordinator_pressoir': return <CoordinatorPressoirDashboard />;
+    default: return <FarmerDashboard />;
   }
 }
 
-// 3. Define Routes
 const router = createBrowserRouter([
   {
     path: '/login',
-    element: <LoginWrapper />, // Wrapper to access context
+    element: <LoginWrapper />,
   },
   {
     element: <ProtectedLayout />,
     children: [
-      {
-        path: '/',
-        element: <RoleBasedDashboard />,
-      },
-      {
-        path: '/tasks',
-        element: <div className="p-8"><h1 className="text-3xl font-black">TASKS MODULE</h1></div>,
-      },
+      { path: '/', element: <RoleBasedDashboard /> },
+      { path: '/admin/users', element: <div className="p-8"><h1 className="text-3xl font-black">USER MANAGEMENT</h1></div> },
+      { path: '/admin/settings', element: <div className="p-8"><h1 className="text-3xl font-black">SYSTEM SETTINGS</h1></div> },
+      { path: '/coord-general/farmers', element: <div className="p-8"><h1 className="text-3xl font-black">FARMER DIRECTORY</h1></div> },
+      { path: '/coord-general/reports', element: <div className="p-8"><h1 className="text-3xl font-black">OPERATIONAL REPORTS</h1></div> },
+      { path: '/pressoir/quality', element: <div className="p-8"><h1 className="text-3xl font-black">QUALITY CONTROL</h1></div> },
+      { path: '/pressoir/inventory', element: <div className="p-8"><h1 className="text-3xl font-black">INVENTORY LOG</h1></div> },
+      { path: '/farmer/tasks', element: <div className="p-8"><h1 className="text-3xl font-black">MY TASKS</h1></div> },
+      { path: '/farmer/weather', element: <div className="p-8"><h1 className="text-3xl font-black">WEATHER ALERTS</h1></div> },
     ],
   },
-])
+]);
 
-// Wrapper to pass login function to Login page
 function LoginWrapper() {
-  const { login } = useAuth()
-  return <Login onLogin={login} />
+  const { login } = useAuth();
+  return <Login onLogin={login} />;
 }
 
 export default function App() {
@@ -65,5 +73,5 @@ export default function App() {
     <AuthProvider>
       <RouterProvider router={router} />
     </AuthProvider>
-  )
+  );
 }

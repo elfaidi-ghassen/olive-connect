@@ -18,7 +18,7 @@ export function Login({ onLogin }) {
       .catch(() => setTestUsers([]))
   }, [])
 
-  async function handleSubmit(e) {
+    async function handleSubmit(e) {
     e.preventDefault()
     setError('')
     setIsLoading(true)
@@ -34,13 +34,21 @@ export function Login({ onLogin }) {
       
       const data = await res.json()
       
-      // Update Context
+      // DEBUG: Check what the backend actually sent
+      console.log("Backend Response:", data);
+
+      // CRITICAL: Save ALL three items to localStorage
+      localStorage.setItem('token', data.token);
+      localStorage.setItem('role', data.role);
+      localStorage.setItem('username', data.username);
+
+      // Update React State
       onLogin({ username: data.username, role: data.role })
       
-      // Navigate to home
       navigate('/', { replace: true })
       
     } catch (err) {
+      console.error(err);
       setError(mode === 'login' ? 'Invalid username or password' : 'Registration failed')
     } finally {
       setIsLoading(false)

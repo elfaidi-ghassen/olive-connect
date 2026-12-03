@@ -22,10 +22,6 @@ export function getUsername() {
   return localStorage.getItem('username')
 }
 
-export function isAuthenticated() {
-  return !!getToken()
-}
-
 export async function apiFetch(path, options = {}) {
   const token = getToken()
   const headers = {
@@ -44,25 +40,6 @@ export async function apiFetch(path, options = {}) {
   return res
 }
 
-export async function login(username, password) {
-  const res = await fetch(`${API_BASE}/auth/login`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ username, password }),
-  })
-
-  if (!res.ok) {
-    throw new Error('Login failed')
-  }
-
-  const data = await res.json()
-  setToken(data.token)
-  localStorage.setItem('role', data.role)
-  localStorage.setItem('username', data.username)
-  
-  return data
-}
-
 export async function register(username, password, role = 'farmer') {
   const res = await fetch(`${API_BASE}/auth/register`, {
     method: 'POST',
@@ -75,8 +52,4 @@ export async function register(username, password, role = 'farmer') {
   }
 
   return res.json()
-}
-
-export function logout() {
-  setToken(null)
 }

@@ -1,26 +1,32 @@
 import { useAuth } from '../context/AuthContext'
 import { useNavigate, useLocation } from 'react-router-dom'
+import { 
+  LayoutDashboard, Users, Settings, 
+  ClipboardList, Sprout, BarChart3, 
+  Factory, CheckCircle, Package, 
+  Home, CheckSquare, CloudSun, LogOut 
+} from 'lucide-react'
 
 const menuItems = {
   admin: [
-    { path: '/', label: 'Overview', icon: '📊' },
-    { path: '/admin/users', label: 'User Management', icon: '👥' },
-    { path: '/admin/settings', label: 'System Settings', icon: '⚙️' },
+    { path: '/', label: 'Overview', icon: LayoutDashboard },
+    { path: '/admin/users', label: 'User Management', icon: Users },
+    { path: '/admin/settings', label: 'System Settings', icon: Settings },
   ],
   coordinator_general: [
-    { path: '/', label: 'Operations', icon: '📋' },
-    { path: '/coord-general/farmers', label: 'Farmers', icon: '🌾' },
-    { path: '/coord-general/reports', label: 'Reports', icon: '📈' },
+    { path: '/', label: 'Operations', icon: ClipboardList },
+    { path: '/coord-general/farmers', label: 'Farmers', icon: Sprout },
+    { path: '/coord-general/reports', label: 'Reports', icon: BarChart3 },
   ],
   coordinator_pressoir: [
-    { path: '/', label: 'Production', icon: '🏭' },
-    { path: '/pressoir/quality', label: 'Quality Control', icon: '✅' },
-    { path: '/pressoir/inventory', label: 'Inventory', icon: '📦' },
+    { path: '/', label: 'Production', icon: Factory },
+    { path: '/pressoir/quality', label: 'Quality Control', icon: CheckCircle },
+    { path: '/pressoir/inventory', label: 'Inventory', icon: Package },
   ],
   farmer: [
-    { path: '/', label: 'My Dashboard', icon: '🏠' },
-    { path: '/farmer/tasks', label: 'Assigned Tasks', icon: '📝' },
-    { path: '/farmer/weather', label: 'Weather & Alerts', icon: '🌤️' },
+    { path: '/', label: 'My Dashboard', icon: Home },
+    { path: '/farmer/tasks', label: 'Assigned Tasks', icon: CheckSquare },
+    { path: '/farmer/weather', label: 'Weather & Alerts', icon: CloudSun },
   ],
 }
 
@@ -32,6 +38,7 @@ export function Sidebar() {
   if (!user) return null;
 
   const items = menuItems[user.role] || menuItems.farmer
+  const IconComponent = LogOut // For the logout button
 
   return (
     <aside className="w-64 bg-gray-50 border-r-2 border-gray-100 flex flex-col h-screen sticky top-0">
@@ -48,15 +55,17 @@ export function Sidebar() {
         <ul className="space-y-1">
           {items.map((item) => {
             const isActive = location.pathname === item.path
+            const Icon = item.icon
+            
             return (
               <li key={item.path}>
                 <button
                   onClick={() => navigate(item.path)}
-                  className={`w-full text-left sidebar-link ${
+                  className={`w-full text-left sidebar-link flex items-center gap-3 ${
                     isActive ? 'sidebar-link-active' : ''
                   }`}
                 >
-                  <span className="text-lg">{item.icon}</span>
+                  <Icon size={20} strokeWidth={2} />
                   <span>{item.label}</span>
                 </button>
               </li>
@@ -76,8 +85,9 @@ export function Sidebar() {
             logout()
             navigate('/login')
           }}
-          className="w-full btn-secondary text-xs py-2"
+          className="w-full btn-secondary text-xs py-2 flex items-center justify-center gap-2"
         >
+          <LogOut size={16} />
           Sign Out
         </button>
       </div>

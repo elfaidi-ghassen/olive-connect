@@ -1,4 +1,4 @@
-const API = '/api'
+const API_BASE = '/api'
 
 export function getToken() {
   return localStorage.getItem('token')
@@ -30,13 +30,26 @@ export async function apiFetch(path, options = {}) {
     ...options.headers,
   }
 
-  const res = await fetch(`${API}${path}`, { ...options, headers })
+  const res = await fetch(`${API_BASE}${path}`, { ...options, headers })
 
-  // 401 anywhere => token expired/invalid, force logout
   if (res.status === 401) {
     setToken(null)
     throw new Error('UNAUTHORIZED')
   }
 
   return res
+}
+
+export async function register(username, password, role = 'farmer') {
+  const res = await fetch(`${API_BASE}/auth/register`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ username, password, role }),
+  })
+
+  if (!res.ok) {
+    throw new Error('Registration failed')
+  }
+
+  return res.json()
 }

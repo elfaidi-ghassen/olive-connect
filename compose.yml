@@ -39,4 +39,4 @@ services:
     ports:
       - "8585:80"
 volumes:
-  mongo-data:
+  mongo-data: 

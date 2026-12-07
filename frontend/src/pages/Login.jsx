@@ -33,7 +33,7 @@ export function Login({ onLogin }) {
       })
 
       if (!res.ok) throw new Error('Login failed')
-      
+
       const data = await res.json()
       localStorage.setItem('token', data.token);
       localStorage.setItem('role', data.role);
@@ -41,7 +41,7 @@ export function Login({ onLogin }) {
 
       onLogin({ username: data.username, role: data.role })
       navigate('/', { replace: true })
-      
+
     } catch (err) {
       setError(mode === 'login' ? 'Invalid credentials' : 'Registration failed')
     } finally {
@@ -60,40 +60,34 @@ export function Login({ onLogin }) {
     <div className="h-screen flex overflow-hidden bg-white font-sans">
       {/* Left Side: Image & Branding */}
       <div className="hidden lg:flex lg:w-[55%] relative">
-        <img 
-          src={OLIVE_IMAGE} 
-          alt="Olive Harvest" 
+        <img
+          src={OLIVE_IMAGE}
+          alt="Olive Harvest"
           className="absolute inset-0 w-full h-full object-cover"
         />
         {/* Gradient Overlay for better text readability */}
         <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
-        
+
         <div className="relative z-10 p-16 flex flex-col justify-end h-full text-white">
           <div className="mb-8">
-            <div className="flex items-center gap-3 mb-6">
-              <div className="p-3 bg-white/10 backdrop-blur-md border border-white/20 rounded-none">
-                <Sprout size={32} className="text-olive-200" />
-              </div>
-              <span className="text-sm font-bold tracking-[0.2em] uppercase text-olive-200">Agricultural OS</span>
-            </div>
             
+
             <h1 className="text-6xl font-black tracking-tighter mb-6 leading-[0.9]">
               OLIVE<span className="text-olive-400">.</span>CONNECT
             </h1>
-            
+
             <p className="text-lg text-gray-200 max-w-lg leading-relaxed font-light border-l-2 border-olive-500 pl-6">
-              Streamlining agricultural operations from the grove to the pressoir. 
+              Streamlining agricultural operations from the grove to the pressoir.
               Manage your harvest, track production, and coordinate with precision.
             </p>
           </div>
         </div>
       </div>
 
-      {/* Right Side: Scrollable Form Area */}
       <div className="w-full lg:w-[45%] overflow-y-auto bg-gray-50">
         <div className="min-h-full flex items-center justify-center p-8 lg:p-16">
           <div className="w-full max-w-md space-y-10">
-            
+
             <div className="space-y-2">
               <h2 className="text-4xl font-black text-olive-900 tracking-tight">
                 {mode === 'login' ? 'Sign in.' : 'Join us.'}
@@ -119,7 +113,7 @@ export function Login({ onLogin }) {
                     />
                   </div>
                 </div>
-                
+
                 <div className="group">
                   <label className="block text-xs font-bold text-gray-400 uppercase tracking-widest mb-2 group-focus-within:text-olive-600 transition-colors">Password</label>
                   <div className="relative">
@@ -176,7 +170,7 @@ export function Login({ onLogin }) {
                     >
                       <div className="flex items-center gap-4">
                         <div className={`w-1.5 h-8 ${
-                          u.role === 'admin' ? 'bg-red-500' : 
+                          u.role === 'admin' ? 'bg-red-500' :
                           u.role?.includes('coordinator') ? 'bg-blue-500' : 'bg-olive-500'
                         }`} />
                         <div>

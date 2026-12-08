@@ -1,4 +1,4 @@
-package com.notes.app;
+package com.notes.app.service;
 
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;

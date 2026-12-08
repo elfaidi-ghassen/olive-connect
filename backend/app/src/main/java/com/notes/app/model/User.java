@@ -1,4 +1,4 @@
-package com.notes.app;
+package com.notes.app.model;
 
 import org.springframework.data.annotation.Id;
 import org.springframework.data.mongodb.core.mapping.Document;

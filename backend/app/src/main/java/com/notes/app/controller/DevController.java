@@ -1,4 +1,4 @@
-package com.notes.app;
+package com.notes.app.controller;
 
 import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.json.JsonMapper;

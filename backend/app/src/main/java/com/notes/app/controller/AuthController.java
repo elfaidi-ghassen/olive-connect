@@ -1,10 +1,14 @@
-package com.notes.app;
+package com.notes.app.controller;
 
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.bind.annotation.*;
+
+import com.notes.app.model.User;
+import com.notes.app.repository.UserRepository;
+import com.notes.app.service.JwtService;
 
 import java.util.HashMap;
 import java.util.Map;

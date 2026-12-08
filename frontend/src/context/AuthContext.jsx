@@ -19,11 +19,11 @@ export function AuthProvider({ children }) {
       username: username 
     });
 
-    if (token && role && username) {
+    if (token && role && username && token !== 'dummy-token-for-test') {
       setUser({ username, role });
       console.log("✅ User restored from storage");
     } else {
-      console.log("❌ Storage incomplete. Clearing...");
+      console.log("❌ Storage incomplete or invalid. Clearing...");
       apiSetToken(null);
     }
     
@@ -32,10 +32,15 @@ export function AuthProvider({ children }) {
 
   const login = (userData) => {
     console.log("🔑 Logging in:", userData.username);
-    // Ensure we save to localStorage immediately
-    localStorage.setItem('token', 'dummy-token-for-test'); // We rely on the backend response usually, but let's ensure state
-    // Actually, the Login component calls api.setToken via the backend response.
-    // Here we just update React state.
+    
+    // FIX: Save the REAL token from the backend response
+    if (userData.token) {
+        localStorage.setItem('token', userData.token);
+    }
+    
+    localStorage.setItem('role', userData.role || 'farmer');
+    localStorage.setItem('username', userData.username);
+
     setUser({
       username: userData.username,
       role: userData.role || 'farmer',

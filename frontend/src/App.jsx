@@ -51,7 +51,7 @@ const router = createBrowserRouter([
     element: <ProtectedLayout />,
     children: [
       { path: '/', element: <RoleBasedDashboard /> },
-      { path: '/admin/users', element: <div className="p-8"><h1 className="text-3xl font-black">USER MANAGEMENT</h1></div> },
+      { path: '/admin/users', element: <AdminDashboard /> },
       { path: '/admin/settings', element: <div className="p-8"><h1 className="text-3xl font-black">SYSTEM SETTINGS</h1></div> },
       { path: '/coord-general/farmers', element: <div className="p-8"><h1 className="text-3xl font-black">FARMER DIRECTORY</h1></div> },
       { path: '/coord-general/reports', element: <div className="p-8"><h1 className="text-3xl font-black">OPERATIONAL REPORTS</h1></div> },

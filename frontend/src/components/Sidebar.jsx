@@ -4,7 +4,8 @@ import {
   LayoutDashboard, Users, Settings, 
   ClipboardList, Sprout, BarChart3, 
   Factory, CheckCircle, Package, 
-  Home, CheckSquare, CloudSun, LogOut 
+  Home, CheckSquare, CloudSun, LogOut,
+  Truck, MapPin, Warehouse // NEW icons for logistics
 } from 'lucide-react'
 
 const menuItems = {
@@ -22,6 +23,12 @@ const menuItems = {
     { path: '/', label: 'Production', icon: Factory },
     { path: '/pressoir/quality', label: 'Quality Control', icon: CheckCircle },
     { path: '/pressoir/inventory', label: 'Inventory', icon: Package },
+  ],
+  coordinator_logistique: [ // NEW
+    { path: '/', label: 'Logistics Hub', icon: Truck },
+    { path: '/logistics/shipments', label: 'Shipments', icon: Package },
+    { path: '/logistics/routes', label: 'Routes & Maps', icon: MapPin },
+    { path: '/logistics/warehouse', label: 'Warehouse', icon: Warehouse },
   ],
   farmer: [
     { path: '/', label: 'My Dashboard', icon: Home },

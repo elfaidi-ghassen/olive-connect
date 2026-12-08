@@ -2,5 +2,6 @@
   { "username": "ghassen", "password": "pass123", "role": "admin" },
   { "username": "sami", "password": "pass123", "role": "coordinator_general" },
   { "username": "test", "password": "test123", "role": "farmer" },
-  { "username": "pressoir_user", "password": "pass123", "role": "coordinator_pressoir" }
+  { "username": "pressoir_user", "password": "pass123", "role": "coordinator_pressoir" },
+  { "username": "logistics_user", "password": "pass123", "role": "coordinator_logistique" }
 ]

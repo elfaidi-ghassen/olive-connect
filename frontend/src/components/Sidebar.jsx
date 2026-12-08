@@ -10,7 +10,7 @@ import {
 
 const menuItems = {
   admin: [
-    // { path: '/', label: 'Overview', icon: LayoutDashboard },
+    { path: '/admin/overview', label: 'Overview', icon: LayoutDashboard },
     { path: '/admin/users', label: 'User Management', icon: Users },
     { path: '/admin/settings', label: 'System Settings', icon: Settings },
   ],

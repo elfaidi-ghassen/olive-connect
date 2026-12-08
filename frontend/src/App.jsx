@@ -9,6 +9,7 @@ import { FarmerDashboard } from './pages/dashboards/FarmerDashboard'
 import { CoordinatorGeneralDashboard } from './pages/dashboards/CoordinatorGeneralDashboard'
 import { CoordinatorPressoirDashboard } from './pages/dashboards/CoordinatorPressoirDashboard'
 import { Toaster } from 'sonner'
+import { AdminOverview } from './pages/dashboards/AdminOverview'
 
 function ProtectedLayout() {
   const { isAuthenticated, isLoading } = useAuth();
@@ -36,10 +37,14 @@ function RoleBasedDashboard() {
   if (!user) return <Navigate to="/login" />;
 
   switch (user.role) {
-    case 'admin': return <AdminDashboard />;
-    case 'coordinator_general': return <CoordinatorGeneralDashboard />;
-    case 'coordinator_pressoir': return <CoordinatorPressoirDashboard />;
-    default: return <FarmerDashboard />;
+    case 'admin': 
+      return <Navigate to="/admin/overview" replace />; 
+    case 'coordinator_general': 
+      return <CoordinatorGeneralDashboard />;
+    case 'coordinator_pressoir': 
+      return <CoordinatorPressoirDashboard />;
+    default: 
+      return <FarmerDashboard />;
   }
 }
 
@@ -53,6 +58,7 @@ const router = createBrowserRouter([
     children: [
       { path: '/', element: <RoleBasedDashboard /> },
       { path: '/admin/users', element: <AdminDashboard /> },
+      { path: '/admin/overview', element: <AdminOverview /> },
       { path: '/admin/settings', element: <div className="p-8"><h1 className="text-3xl font-black">SYSTEM SETTINGS</h1></div> },
       { path: '/coord-general/farmers', element: <div className="p-8"><h1 className="text-3xl font-black">FARMER DIRECTORY</h1></div> },
       { path: '/coord-general/reports', element: <div className="p-8"><h1 className="text-3xl font-black">OPERATIONAL REPORTS</h1></div> },

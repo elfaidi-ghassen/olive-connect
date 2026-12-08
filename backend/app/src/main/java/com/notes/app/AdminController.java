@@ -7,6 +7,7 @@ import org.springframework.web.bind.annotation.*;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.stream.Collectors;
 
 @RestController
@@ -59,17 +60,31 @@ public class AdminController {
     public ResponseEntity<?> updateUser(@PathVariable String id, @RequestBody Map<String, String> body) {
         User user = userRepository.findById(id).orElseThrow(() -> new RuntimeException("User not found"));
         
+        // 1. Update Username if provided and different
+        if (body.containsKey("username") && !body.get("username").isEmpty()) {
+            // Check if another user already has this name
+            Optional<User> existing = userRepository.findByUsername(body.get("username"));
+            if (existing.isPresent() && !existing.get().getId().equals(id)) {
+                return ResponseEntity.badRequest().body(Map.of("message", "Username already taken by another user"));
+            }
+            user.setUsername(body.get("username"));
+        }
+
+        // 2. Update Password if provided
         if (body.containsKey("password") && !body.get("password").isEmpty()) {
             user.setPassword(passwordEncoder.encode(body.get("password")));
         }
-        if (body.containsKey("role")) {
+
+        // 3. Update Role if provided
+        if (body.containsKey("role") && !body.get("role").isEmpty()) {
             user.setRole(body.get("role"));
         }
         
         userRepository.save(user);
-        return ResponseEntity.ok(Map.of("message", "User updated successfully"));
+        System.out.println("Updated user: " + user.getUsername() + " to role: " + user.getRole()); // Debug log
+        
+        return ResponseEntity.ok(Map.of("message", "User updated successfully", "username", user.getUsername()));
     }
-
     // DELETE user
     @DeleteMapping("/users/{id}")
     public ResponseEntity<?> deleteUser(@PathVariable String id) {

@@ -8,6 +8,7 @@ import { AdminDashboard } from './pages/dashboards/AdminDashboard'
 import { FarmerDashboard } from './pages/dashboards/FarmerDashboard'
 import { CoordinatorGeneralDashboard } from './pages/dashboards/CoordinatorGeneralDashboard'
 import { CoordinatorPressoirDashboard } from './pages/dashboards/CoordinatorPressoirDashboard'
+import { Toaster } from 'sonner'
 
 function ProtectedLayout() {
   const { isAuthenticated, isLoading } = useAuth();
@@ -72,6 +73,19 @@ export default function App() {
   return (
     <AuthProvider>
       <RouterProvider router={router} />
+      <Toaster 
+        position="top-right" 
+        richColors 
+        theme="light"
+        toastOptions={{
+          style: {
+            fontFamily: 'sans-serif',
+            fontWeight: '600',
+            border: '2px solid #e5e7eb', // Matches your brutalist border style
+            borderRadius: '0px', // Sharp edges
+          }
+        }}
+      />
     </AuthProvider>
   );
 }

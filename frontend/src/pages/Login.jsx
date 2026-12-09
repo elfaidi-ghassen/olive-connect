@@ -26,28 +26,51 @@ export function Login({ onLogin }) {
     setIsLoading(true)
 
     try {
-      const res = await fetch('/api/auth/login', {
+      const url = mode === 'login' ? '/api/auth/login' : '/api/auth/register';
+      
+      const res = await fetch(url, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ username, password }),
       })
 
-      if (!res.ok) throw new Error('Login failed')
+      // Check if the response is JSON before parsing
+      const contentType = res.headers.get("content-type");
+      let data;
+      
+      if (contentType && contentType.includes("application/json")) {
+        data = await res.json();
+      }
 
-      const data = await res.json()
+      if (!res.ok) {
+        if (res.status === 401) {
+          throw new Error('Invalid username or password');
+        }
+        
+        const msg = data?.message || (mode === 'login' ? 'Login failed' : 'Registration failed');
+        throw new Error(msg);
+      }
+
+      // ✅ SUCCESS FLOW - FIXED TO INCLUDE ID
+      console.log("📦 Raw Auth Response:", data);
+      
+      // Save ALL fields including id to localStorage
       localStorage.setItem('token', data.token);
       localStorage.setItem('role', data.role);
       localStorage.setItem('username', data.username);
+      localStorage.setItem('userId', data.id); // <-- CRITICAL FIX
 
-      onLogin({ username: data.username, role: data.role })
-      navigate('/', { replace: true })
+      // Pass the ENTIRE response object so AuthContext gets the id
+      onLogin(data); 
+      
+      navigate('/', { replace: true });
 
     } catch (err) {
-      setError(mode === 'login' ? 'Invalid credentials' : 'Registration failed')
+      setError(err.message)
     } finally {
       setIsLoading(false)
     }
-  }
+  }  
 
   function fillUser(u) {
     setUsername(u.username)
@@ -65,17 +88,13 @@ export function Login({ onLogin }) {
           alt="Olive Harvest"
           className="absolute inset-0 w-full h-full object-cover"
         />
-        {/* Gradient Overlay for better text readability */}
         <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
 
         <div className="relative z-10 p-16 flex flex-col justify-end h-full text-white">
           <div className="mb-8">
-            
-
             <h1 className="text-6xl font-black tracking-tighter mb-6 leading-[0.9]">
               OLIVE<span className="text-olive-400">.</span>CONNECT
             </h1>
-
             <p className="text-lg text-gray-200 max-w-lg leading-relaxed font-light border-l-2 border-olive-500 pl-6">
               Streamlining agricultural operations from the grove to the pressoir.
               Manage your harvest, track production, and coordinate with precision.
@@ -90,10 +109,10 @@ export function Login({ onLogin }) {
 
             <div className="space-y-2">
               <h2 className="text-4xl font-black text-olive-900 tracking-tight">
-                {mode === 'login' ? 'Sign in.' : 'Join us.'}
+                {mode === 'login' ? 'Sign in.' : 'Join the Grove.'}
               </h2>
               <p className="text-gray-500 font-medium">
-                {mode === 'login' ? 'Welcome back to the platform.' : 'Create your agricultural profile.'}
+                {mode === 'login' ? 'Welcome back to the platform.' : 'Create your farmer profile to get started.'}
               </p>
             </div>
 
@@ -141,7 +160,7 @@ export function Login({ onLogin }) {
                 disabled={isLoading}
                 className="w-full btn-primary py-4 text-base flex items-center justify-center gap-3 group shadow-xl shadow-olive-900/10"
               >
-                {isLoading ? 'AUTHENTICATING...' : mode === 'login' ? 'ACCESS DASHBOARD' : 'CREATE ACCOUNT'}
+                {isLoading ? 'PROCESSING...' : mode === 'login' ? 'ACCESS DASHBOARD' : 'CREATE FARMER ACCOUNT'}
                 {!isLoading && <ArrowRight size={20} className="group-hover:translate-x-1 transition-transform" />}
               </button>
             </form>
@@ -151,11 +170,11 @@ export function Login({ onLogin }) {
                 onClick={() => { setMode(mode === 'login' ? 'register' : 'login'); setError('') }}
                 className="text-sm font-bold text-gray-500 hover:text-olive-900 transition-colors"
               >
-                {mode === 'login' ? "Don't have an account? Register" : 'Already registered? Sign in'}
+                {mode === 'login' ? "Don't have an account? Register as Farmer" : 'Already registered? Sign in'}
               </button>
             </div>
 
-            {testUsers.length > 0 && (
+            {testUsers.length > 0 && mode === 'login' && (
               <div className="pt-8">
                 <p className="text-xs font-bold text-gray-400 uppercase tracking-widest mb-6 flex items-center gap-2">
                   <span className="w-2 h-2 bg-olive-500 rounded-none"></span>

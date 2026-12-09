@@ -4,12 +4,15 @@ import {
   LayoutDashboard, Users, Settings, 
   ClipboardList, Sprout, BarChart3, 
   Factory, CheckCircle, Package, 
-  Home, CheckSquare, CloudSun, LogOut 
+  Home, CheckSquare, CloudSun, LogOut,
+  Truck, MapPin, Warehouse, // NEW icons for logistics
+  TreeDeciduous,
+  Bell
 } from 'lucide-react'
 
 const menuItems = {
   admin: [
-    { path: '/', label: 'Overview', icon: LayoutDashboard },
+    { path: '/admin/overview', label: 'Overview', icon: LayoutDashboard },
     { path: '/admin/users', label: 'User Management', icon: Users },
     { path: '/admin/settings', label: 'System Settings', icon: Settings },
   ],
@@ -23,10 +26,18 @@ const menuItems = {
     { path: '/pressoir/quality', label: 'Quality Control', icon: CheckCircle },
     { path: '/pressoir/inventory', label: 'Inventory', icon: Package },
   ],
+  coordinator_logistique: [ // NEW
+    { path: '/', label: 'Logistics Hub', icon: Truck },
+    { path: '/logistics/shipments', label: 'Shipments', icon: Package },
+    { path: '/logistics/routes', label: 'Routes & Maps', icon: MapPin },
+    { path: '/logistics/warehouse', label: 'Warehouse', icon: Warehouse },
+  ],
   farmer: [
-    { path: '/', label: 'My Dashboard', icon: Home },
-    { path: '/farmer/tasks', label: 'Assigned Tasks', icon: CheckSquare },
-    { path: '/farmer/weather', label: 'Weather & Alerts', icon: CloudSun },
+    { path: '/farmer/overview', label: 'Field Overview', icon: LayoutDashboard },
+    { path: '/farmer/groves', label: 'My Groves', icon: TreeDeciduous },
+    { path: '/farmer/harvests', label: 'Harvest Plans', icon: ClipboardList }, // NEW
+    { path: '/farmer/alerts', label: 'Requests & Alerts', icon: Bell }
+ 
   ],
 }
 

@@ -8,55 +8,78 @@ export function AuthProvider({ children }) {
   const [isLoading, setIsLoading] = useState(true)
 
   useEffect(() => {
-    // 1. Check what is actually in localStorage
-    const token = localStorage.getItem('token');
-    const role = localStorage.getItem('role');
-    const username = localStorage.getItem('username');
+    const token = localStorage.getItem('token')
+    const role = localStorage.getItem('role')
+    const username = localStorage.getItem('username')
+    const id = localStorage.getItem('userId')
 
-    console.log("🔍 Storage Check:", { 
+    console.log("🔍 Auth Init Check:", { 
       hasToken: !!token, 
-      role: role, 
-      username: username 
-    });
+      role, 
+      username, 
+      userIdFromStorage: id 
+    })
 
-    if (token && role && username) {
-      setUser({ username, role });
-      console.log("✅ User restored from storage");
+    // Only restore if ALL fields are present and valid
+    if (token && role && username && id && id !== 'undefined' && token !== 'dummy-token-for-test') {
+      setUser({ id, username, role })
+      console.log("✅ User restored successfully with ID:", id)
     } else {
-      console.log("❌ Storage incomplete. Clearing...");
-      apiSetToken(null);
+      console.warn("❌ Incomplete auth data found. Clearing storage...")
+      localStorage.removeItem('token')
+      localStorage.removeItem('role')
+      localStorage.removeItem('username')
+      localStorage.removeItem('userId')
+      apiSetToken(null)
     }
     
-    setIsLoading(false);
-  }, []);
+    setIsLoading(false)
+  }, [])
 
   const login = (userData) => {
-    console.log("🔑 Logging in:", userData.username);
-    // Ensure we save to localStorage immediately
-    localStorage.setItem('token', 'dummy-token-for-test'); // We rely on the backend response usually, but let's ensure state
-    // Actually, the Login component calls api.setToken via the backend response.
-    // Here we just update React state.
-    setUser({
+    console.log("🔑 Login Payload Received:", userData)
+
+    // Validate that ID exists before saving
+    if (!userData.id || userData.id === 'undefined') {
+      console.error("❌ CRITICAL: Backend returned invalid/missing ID!", userData)
+      return
+    }
+
+    // Save all fields atomically
+    localStorage.setItem('token', userData.token)
+    localStorage.setItem('role', userData.role)
+    localStorage.setItem('username', userData.username)
+    localStorage.setItem('userId', userData.id)
+
+    const newUser = {
+      id: userData.id,
       username: userData.username,
       role: userData.role || 'farmer',
-    });
-  };
+    }
+
+    setUser(newUser)
+    console.log("✅ User state updated:", newUser)
+  }
 
   const logout = () => {
-    console.log("🚪 Logging out");
-    apiSetToken(null);
-    setUser(null);
-  };
+    console.log("🚪 Logging out - clearing all auth data")
+    apiSetToken(null)
+    localStorage.removeItem('token')
+    localStorage.removeItem('role')
+    localStorage.removeItem('username')
+    localStorage.removeItem('userId')
+    setUser(null)
+  }
 
   return (
     <AuthContext.Provider value={{ user, isAuthenticated: !!user, isLoading, login, logout }}>
       {children}
     </AuthContext.Provider>
-  );
+  )
 }
 
 export function useAuth() {
-  const context = useContext(AuthContext);
-  if (!context) throw new Error('useAuth must be used within an AuthProvider');
-  return context;
+  const context = useContext(AuthContext)
+  if (!context) throw new Error('useAuth must be used within an AuthProvider')
+  return context
 }

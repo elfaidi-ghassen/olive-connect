@@ -1,4 +1,4 @@
-package com.notes.app;
+package com.notes.app.model;
 
 import org.springframework.data.annotation.Id;
 import org.springframework.data.mongodb.core.mapping.Document;
@@ -6,6 +6,7 @@ import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 
@@ -16,24 +17,42 @@ public class User implements UserDetails {
     private String id;
     private String username;
     private String password;
-    private String role; // NEW: admin, farmer, coordinator_general, coordinator_pressoir
+    private String role; // admin, farmer, coordinator_general, coordinator_pressoir, coordinator_logistique
+    
+    // Embedded Data
+    private List<Forest> forests;
+    private List<Notification> notifications;
 
-    // getters/setters
+    public User() {
+        this.forests = new ArrayList<>();
+        this.notifications = new ArrayList<>();
+    }
+
+    // --- Getters and Setters ---
+
     public String getId() { return id; }
     public void setId(String id) { this.id = id; }
 
-    @Override public String getUsername() { return username; }
+    @Override
+    public String getUsername() { return username; }
     public void setUsername(String username) { this.username = username; }
 
-    @Override public String getPassword() { return password; }
+    @Override
+    public String getPassword() { return password; }
     public void setPassword(String password) { this.password = password; }
 
     public String getRole() { return role; }
     public void setRole(String role) { this.role = role; }
 
+    public List<Forest> getForests() { return forests; }
+    public void setForests(List<Forest> forests) { this.forests = forests; }
+
+    public List<Notification> getNotifications() { return notifications; }
+    public void setNotifications(List<Notification> notifications) { this.notifications = notifications; }
+
+
     @Override 
     public Collection<? extends GrantedAuthority> getAuthorities() {
-        // Return the role as a Spring Security authority
         if (role != null && !role.isEmpty()) {
             return List.of(new SimpleGrantedAuthority("ROLE_" + role.toUpperCase()));
         }

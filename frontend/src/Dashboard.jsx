@@ -1,23 +1,32 @@
-import { useAuth } from '../context/AuthContext'
-import { AdminDashboard } from './dashboards/AdminDashboard'
-import { FarmerDashboard } from './dashboards/FarmerDashboard'
-import { CoordinatorGeneralDashboard } from './dashboards/CoordinatorGeneralDashboard'
-import { CoordinatorPressoirDashboard } from './dashboards/CoordinatorPressoirDashboard'
+import React from 'react';
+import { useAuth } from '../hooks/useAuth';
+import AdminDashboard from './dashboards/AdminDashboard';
+import FarmerDashboard from './dashboards/FarmerDashboard';
+import CoordinatorGeneralDashboard from './dashboards/CoordinatorGeneralDashboard';
+import CoordinatorPressoirDashboard from './dashboards/CoordinatorPressoirDashboard';
+import CoordinatorLogistiqueDashboard from './dashboards/CoordinatorLogistiqueDashboard'; // NEW
 
-export function Dashboard({ currentView }) {
-  const { user } = useAuth()
+const Dashboard = () => {
+  const { user } = useAuth();
 
-  if (!user) return null
+  const renderDashboard = () => {
+    switch (user?.role) {
+      case 'admin':
+        return <AdminDashboard />;
+      case 'farmer':
+        return <FarmerDashboard />;
+      case 'coordinator_general':
+        return <CoordinatorGeneralDashboard />;
+      case 'coordinator_pressoir':
+        return <CoordinatorPressoirDashboard />;
+      case 'coordinator_logistique':  // NEW
+        return <CoordinatorLogistiqueDashboard />;
+      default:
+        return <div>Unauthorized</div>;
+    }
+  };
 
-  switch (user.role) {
-    case 'admin':
-      return <AdminDashboard />
-    case 'coordinator_general':
-      return <CoordinatorGeneralDashboard />
-    case 'coordinator_pressoir':
-      return <CoordinatorPressoirDashboard />
-    case 'farmer':
-    default:
-      return <FarmerDashboard />
-  }
-}
+  return renderDashboard();
+};
+
+export default Dashboard;

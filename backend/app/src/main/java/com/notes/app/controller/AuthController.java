@@ -1,10 +1,14 @@
-package com.notes.app;
+package com.notes.app.controller;
 
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.bind.annotation.*;
+
+import com.notes.app.model.User;
+import com.notes.app.repository.UserRepository;
+import com.notes.app.service.JwtService;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -32,10 +36,12 @@ public class AuthController {
     public ResponseEntity<?> register(@RequestBody Map<String, String> body) {
         String username = body.get("username");
         String password = body.get("password");
-        String role = body.getOrDefault("role", "farmer"); // Default role
+        
+        // Enforce "farmer" role for all self-registrations
+        String role = "farmer"; 
         
         if (userRepository.findByUsername(username).isPresent()) {
-            return ResponseEntity.badRequest().body("Username taken");
+            return ResponseEntity.badRequest().body(Map.of("message", "Username already taken"));
         }
         
         User user = new User();
@@ -44,33 +50,40 @@ public class AuthController {
         user.setRole(role);
         userRepository.save(user);
         
+        // Auto-login after registration
+        String token = jwtService.generateToken(username, role);
+        
         Map<String, String> response = new HashMap<>();
-        response.put("message", "Registered");
+        response.put("token", token);
         response.put("role", role);
+        response.put("username", username);
+        response.put("id", user.getId());
+        
         return ResponseEntity.ok(response);
     }
 
     @PostMapping("/login")
     public ResponseEntity<?> login(@RequestBody Map<String, String> body) {
-        authenticationManager.authenticate(
-            new UsernamePasswordAuthenticationToken(body.get("username"), body.get("password"))
-        );
+        try {
+            authenticationManager.authenticate(
+                new UsernamePasswordAuthenticationToken(body.get("username"), body.get("password"))
+            );
+        } catch (Exception e) {
+            // Return a JSON error instead of an empty 401
+            return ResponseEntity.status(401).body(Map.of("message", "Invalid username or password"));
+        }
         
-        // Get user to retrieve their role
         User user = userRepository.findByUsername(body.get("username"))
             .orElseThrow(() -> new RuntimeException("User not found"));
         
-        // Handle null role - default to "farmer" if not set
         String role = user.getRole() != null ? user.getRole() : "farmer";
-        
-        // Generate token with role
         String token = jwtService.generateToken(body.get("username"), role);
         
-        // Use HashMap instead of Map.of() to avoid NPE with null values
         Map<String, String> response = new HashMap<>();
         response.put("token", token);
         response.put("role", role);
         response.put("username", user.getUsername());
+        response.put("id", user.getId());
         
         return ResponseEntity.ok(response);
     }

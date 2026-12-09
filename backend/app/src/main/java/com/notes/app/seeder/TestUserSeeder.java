@@ -1,4 +1,4 @@
-package com.notes.app;
+package com.notes.app.seeder;
 
 import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.json.JsonMapper;
@@ -7,6 +7,9 @@ import org.springframework.context.annotation.Profile;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
+
+import com.notes.app.model.User;
+import com.notes.app.repository.UserRepository;
 
 import java.io.InputStream;
 import java.util.List;

@@ -2,24 +2,26 @@ import { createBrowserRouter, RouterProvider, Navigate, Outlet } from 'react-rou
 import { AuthProvider, useAuth } from './context/AuthContext'
 import { Layout } from './components/Layout'
 import { Login } from './pages/Login'
+import { Toaster } from 'sonner'
 
-// Dashboard Stubs
+// Dashboard Imports
 import { AdminDashboard } from './pages/dashboards/AdminDashboard'
 import { FarmerDashboard } from './pages/dashboards/FarmerDashboard'
 import { CoordinatorGeneralDashboard } from './pages/dashboards/CoordinatorGeneralDashboard'
 import { CoordinatorPressoirDashboard } from './pages/dashboards/CoordinatorPressoirDashboard'
+import { AdminOverview } from './pages/dashboards/AdminOverview'
+import { FarmerOverview } from './pages/dashboards/FarmerOverview'
+import { FarmerHarvests } from './pages/dashboards/FarmerHarvests'
+import { FarmerAlerts } from './pages/dashboards/FarmerAlerts' // ✅ NEW IMPORT
 
 function ProtectedLayout() {
   const { isAuthenticated, isLoading } = useAuth();
-
-  console.log("ProtectedLayout: isLoading =", isLoading, "isAuthenticated =", isAuthenticated);
 
   if (isLoading) {
     return <div className="min-h-screen flex items-center justify-center bg-gray-50 font-mono text-olive-900">INITIALIZING...</div>;
   }
 
   if (!isAuthenticated) {
-    console.log("ProtectedLayout: Redirecting to /login");
     return <Navigate to="/login" replace />;
   }
 
@@ -35,10 +37,16 @@ function RoleBasedDashboard() {
   if (!user) return <Navigate to="/login" />;
 
   switch (user.role) {
-    case 'admin': return <AdminDashboard />;
-    case 'coordinator_general': return <CoordinatorGeneralDashboard />;
-    case 'coordinator_pressoir': return <CoordinatorPressoirDashboard />;
-    default: return <FarmerDashboard />;
+    case 'admin': 
+      return <Navigate to="/admin/overview" replace />; 
+    case 'coordinator_general': 
+      return <CoordinatorGeneralDashboard />;
+    case 'coordinator_pressoir': 
+      return <CoordinatorPressoirDashboard />;
+    case 'farmer':
+      return <Navigate to="/farmer/overview" replace />; 
+    default: 
+      return <FarmerDashboard />;
   }
 }
 
@@ -51,12 +59,25 @@ const router = createBrowserRouter([
     element: <ProtectedLayout />,
     children: [
       { path: '/', element: <RoleBasedDashboard /> },
-      { path: '/admin/users', element: <div className="p-8"><h1 className="text-3xl font-black">USER MANAGEMENT</h1></div> },
+      
+      // Admin Routes
+      { path: '/admin/users', element: <AdminDashboard /> },
+      { path: '/admin/overview', element: <AdminOverview /> },
       { path: '/admin/settings', element: <div className="p-8"><h1 className="text-3xl font-black">SYSTEM SETTINGS</h1></div> },
+      
+      // Coordinator General Routes
       { path: '/coord-general/farmers', element: <div className="p-8"><h1 className="text-3xl font-black">FARMER DIRECTORY</h1></div> },
       { path: '/coord-general/reports', element: <div className="p-8"><h1 className="text-3xl font-black">OPERATIONAL REPORTS</h1></div> },
+      
+      // Pressoir Routes
       { path: '/pressoir/quality', element: <div className="p-8"><h1 className="text-3xl font-black">QUALITY CONTROL</h1></div> },
       { path: '/pressoir/inventory', element: <div className="p-8"><h1 className="text-3xl font-black">INVENTORY LOG</h1></div> },
+      
+      // Farmer Routes - UPDATED WITH ALERTS
+      { path: '/farmer/overview', element: <FarmerOverview /> },
+      { path: '/farmer/groves', element: <FarmerDashboard /> },
+      { path: '/farmer/harvests', element: <FarmerHarvests /> },
+      { path: '/farmer/alerts', element: <FarmerAlerts /> }, // ✅ NEW ROUTE
       { path: '/farmer/tasks', element: <div className="p-8"><h1 className="text-3xl font-black">MY TASKS</h1></div> },
       { path: '/farmer/weather', element: <div className="p-8"><h1 className="text-3xl font-black">WEATHER ALERTS</h1></div> },
     ],
@@ -72,6 +93,19 @@ export default function App() {
   return (
     <AuthProvider>
       <RouterProvider router={router} />
+      <Toaster 
+        position="top-right" 
+        richColors 
+        theme="light"
+        toastOptions={{
+          style: {
+            fontFamily: 'sans-serif',
+            fontWeight: '600',
+            border: '2px solid #e5e7eb',
+            borderRadius: '0px',
+          }
+        }}
+      />
     </AuthProvider>
   );
 }

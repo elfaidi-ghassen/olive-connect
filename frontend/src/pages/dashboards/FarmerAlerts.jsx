@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { 
   Plus, Bell, Clock, X, Send, Truck, Factory, Wrench, Users, HelpCircle, 
-  CheckCircle2, AlertCircle, MessageSquare, ArrowUpRight 
+  CheckCircle2, AlertCircle, MessageSquare 
 } from 'lucide-react';
 import { toast } from 'sonner';
 
@@ -87,19 +87,18 @@ export function FarmerAlerts() {
   const fmtFull = (d) => d ? new Date(d).toLocaleString() : '—';
 
   return (
-    <div className="max-w-4xl mx-auto py-12 px-6">
-      {/* ✅ Minimal Header */}
-      <div className="flex items-end justify-between mb-12 border-b border-gray-200 pb-6">
+    <div className="space-y-8">
+      {/* ✅ System-Aligned Header: Matches Harvests & Overview exactly */}
+      <div className="flex items-center justify-between border-b-2 border-gray-100 pb-6">
         <div>
-          <h1 className="text-4xl font-black text-olive-950 tracking-tight leading-none">Requests</h1>
-          <p className="text-sm text-gray-400 mt-3 font-medium">Service coordination & agent communication</p>
+          <h1 className="text-4xl font-black text-olive-900 tracking-tight">Requests & Alerts</h1>
+          <p className="text-gray-500 mt-2 font-medium">Coordinate services and track responses</p>
         </div>
         <div className="flex items-center gap-4">
           {notifications.length > 0 && (
-            <button onClick={() => document.getElementById('inbox-section')?.scrollIntoView({ behavior: 'smooth' })} 
-              className="flex items-center gap-2 text-sm font-bold text-olive-900 hover:text-olive-700 transition-colors">
-              <Bell size={16} /> {notifications.length} update{notifications.length !== 1 ? 's' : ''}
-            </button>
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 bg-olive-900 text-white text-xs font-bold rounded-none border border-olive-900">
+              <Bell size={12} /> {notifications.length} Update{notifications.length !== 1 ? 's' : ''}
+            </span>
           )}
           <button onClick={() => setIsModalOpen(true)} className="btn-primary flex items-center gap-2">
             <Plus size={18} /> New Request
@@ -107,23 +106,33 @@ export function FarmerAlerts() {
         </div>
       </div>
 
-      {/* ✅ Inbox as a discrete section, not a floating card */}
+      {/* ✅ Inbox as a proper card matching the system */}
       {notifications.length > 0 && (
-        <div id="inbox-section" className="mb-16">
-          <h2 className="text-[10px] font-bold text-gray-400 uppercase tracking-[0.2em] mb-4">Inbox</h2>
-          <div className="border-t border-gray-200 divide-y divide-gray-100">
+        <div className="card p-0 overflow-hidden border-2 border-olive-900/10">
+          <div className="bg-olive-900 text-white px-6 py-3 flex items-center justify-between border-b-2 border-olive-800">
+            <div className="flex items-center gap-2">
+              <Bell size={16} />
+              <span className="text-sm font-bold uppercase tracking-wider">Inbox</span>
+            </div>
+            <span className="text-xs text-olive-300">{notifications.length} unread</span>
+          </div>
+          <div className="divide-y divide-gray-100">
             {notifications.map(n => (
-              <div key={n.id} className="py-5 flex items-start justify-between group">
-                <div className="flex gap-4">
-                  <div className="w-1.5 h-1.5 rounded-full bg-olive-900 mt-2 shrink-0" />
+              <div key={n.id} className="px-6 py-4 flex items-center justify-between hover:bg-gray-50 transition-colors group">
+                <div className="flex items-start gap-3">
+                  <div className="w-2 h-2 rounded-none bg-olive-500 mt-1.5 shrink-0" />
                   <div>
-                    <p className="text-base font-medium text-gray-900 leading-snug">{n.message}</p>
-                    <p className="text-xs text-gray-400 font-mono mt-1">{fmtFull(n.createdAt)}</p>
+                    <p className="text-sm font-medium text-gray-900">{n.message}</p>
+                    <p className="text-xs text-gray-400 mt-0.5 font-mono">
+                      {fmtFull(n.createdAt)}
+                    </p>
                   </div>
                 </div>
-                <button onClick={() => markNotifRead(n.id)} 
-                  className="opacity-0 group-hover:opacity-100 text-xs font-bold text-gray-400 hover:text-olive-900 uppercase tracking-wider transition-all">
-                  Dismiss
+                <button 
+                  onClick={() => markNotifRead(n.id)} 
+                  className="opacity-0 group-hover:opacity-100 text-xs font-bold text-olive-700 hover:text-olive-900 uppercase tracking-wider transition-opacity"
+                >
+                  Mark Read
                 </button>
               </div>
             ))}
@@ -131,82 +140,102 @@ export function FarmerAlerts() {
         </div>
       )}
 
-      {/* ✅ Alerts as a clean ledger list */}
-      <div>
-        <h2 className="text-[10px] font-bold text-gray-400 uppercase tracking-[0.2em] mb-4">Active Requests</h2>
+      {/* ✅ Alerts List: Uses exact same card structure as Harvests */}
+      <div className="space-y-4">
+        <h2 className="text-xs font-bold text-gray-400 uppercase tracking-widest">Active Requests</h2>
         
         {alerts.length === 0 && (
-          <div className="py-20 text-center border-t border-gray-200">
-            <MessageSquare size={24} className="mx-auto text-gray-300 mb-3" />
-            <p className="text-sm text-gray-400 font-medium">No active requests</p>
+          <div className="card p-12 text-center text-gray-400 border-2 border-dashed">
+            <MessageSquare size={32} className="mx-auto mb-3 opacity-50" />
+            <p className="font-medium">No active requests</p>
+            <p className="text-xs mt-1 opacity-70">Create one when you need coordinator assistance</p>
           </div>
         )}
 
-        <div className="border-t border-gray-200 divide-y divide-gray-100">
-          {alerts.map(alert => (
-            <div key={alert.id} className="py-8 group">
-              <div className="flex items-start justify-between gap-6">
-                <div className="flex-1 min-w-0">
-                  {/* Forest name + category on same line, separated by subtle divider */}
-                  <div className="flex items-center gap-3 mb-3">
-                    <h3 className="text-lg font-black text-olive-950 truncate">{alert.forestName}</h3>
-                    <span className="text-gray-300 text-sm">/</span>
-                    <span className="text-xs font-bold text-gray-500 uppercase tracking-wider">{alert.category}</span>
-                    {alert.urgency === 'URGENT' && (
-                      <>
-                        <span className="text-gray-300 text-sm">/</span>
-                        <span className="text-xs font-bold text-red-700 uppercase tracking-wider">Urgent</span>
-                      </>
-                    )}
-                  </div>
-
-                  <p className="text-sm text-gray-600 leading-relaxed mb-4 max-w-2xl">{alert.message}</p>
-
-                  {/* Metadata row: only dates, no icons */}
-                  <div className="flex items-center gap-6 text-xs font-mono text-gray-400">
-                    <span>Created {fmtDate(alert.createdAt)}</span>
-                    {alert.targetServiceDate && (
-                      <span className="text-olive-800 font-semibold">Needed by {fmtDate(alert.targetServiceDate)}</span>
-                    )}
-                  </div>
-
-                  {/* Agent response as indented blockquote, not a colored box */}
-                  {alert.agentResponse && (
-                    <blockquote className="mt-5 pl-5 border-l-2 border-olive-900/20">
-                      <p className="text-sm text-gray-800 leading-relaxed">{alert.agentResponse}</p>
-                      <footer className="text-[10px] text-gray-400 font-mono mt-2 uppercase tracking-wider">
-                        Resolved by {alert.resolvedBy} • {fmtFull(alert.resolvedAt)}
-                      </footer>
-                    </blockquote>
+        {alerts.map(alert => (
+          <div 
+            key={alert.id} 
+            className={`card p-6 border-2 transition-all hover:shadow-md ${
+              alert.status === 'OPEN' 
+                ? 'border-gray-200 bg-white' 
+                : 'border-emerald-200 bg-emerald-50/30'
+            }`}
+          >
+            <div className="flex justify-between items-start gap-4">
+              <div className="flex-1 min-w-0">
+                {/* Forest name + metadata using system typography */}
+                <div className="flex items-center gap-2 mb-2 flex-wrap">
+                  <h3 className="text-lg font-black text-olive-900 truncate">{alert.forestName}</h3>
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-gray-400 px-2 py-0.5 border border-gray-200 rounded-none bg-white">
+                    {alert.category}
+                  </span>
+                  {alert.urgency === 'URGENT' && (
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-red-700 px-2 py-0.5 border border-red-200 rounded-none bg-red-50">
+                      Urgent
+                    </span>
                   )}
                 </div>
 
-                {/* Status as pure typography, no icons, no colors */}
-                <div className="shrink-0 text-right pt-1">
-                  <span className={`text-xs font-black uppercase tracking-[0.15em] ${
-                    alert.status === 'OPEN' ? 'text-olive-950' : 'text-emerald-800'
-                  }`}>
-                    {alert.status === 'OPEN' ? 'Pending' : 'Resolved'}
+                {/* Metadata row matching Harvests style */}
+                <div className="flex items-center gap-4 text-xs font-mono text-gray-500 mb-3">
+                  <span className="flex items-center gap-1">
+                    <Clock size={11} /> Created {fmtDate(alert.createdAt)}
                   </span>
+                  {alert.targetServiceDate && (
+                    <span className="flex items-center gap-1 text-olive-700 font-semibold">
+                      Needed by {fmtDate(alert.targetServiceDate)}
+                    </span>
+                  )}
                 </div>
+
+                <p className="text-sm text-gray-700 leading-relaxed mb-4">{alert.message}</p>
+
+                {/* Agent Response: Uses same blockquote style as Harvest details */}
+                {alert.agentResponse && (
+                  <div className="bg-gray-50 border-2 border-gray-200 p-4 rounded-none">
+                    <div className="flex items-center gap-2 mb-2">
+                      <CheckCircle2 size={14} className="text-emerald-700" />
+                      <span className="text-[10px] font-bold uppercase text-emerald-800 tracking-wider">Resolved by {alert.resolvedBy}</span>
+                    </div>
+                    <p className="text-sm text-gray-800">{alert.agentResponse}</p>
+                    <p className="text-[10px] text-gray-400 mt-2 font-mono">
+                      {fmtFull(alert.resolvedAt)}
+                    </p>
+                  </div>
+                )}
+              </div>
+
+              {/* Status indicator matching Harvest pipeline style */}
+              <div className="shrink-0 text-right">
+                {alert.status === 'OPEN' ? (
+                  <div className="flex flex-col items-end gap-1">
+                    <AlertCircle size={20} className="text-olive-900" />
+                    <span className="text-[10px] font-bold uppercase text-olive-900 tracking-wider">Open</span>
+                  </div>
+                ) : (
+                  <div className="flex flex-col items-end gap-1">
+                    <CheckCircle2 size={20} className="text-emerald-700" />
+                    <span className="text-[10px] font-bold uppercase text-emerald-700 tracking-wider">Done</span>
+                  </div>
+                )}
               </div>
             </div>
-          ))}
-        </div>
+          </div>
+        ))}
       </div>
 
-      {/* Modal kept minimal and consistent with the ledger aesthetic */}
+      {/* Modal: Uses exact same structure as Harvest creation modal */}
       {isModalOpen && (
-        <div className="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-6 backdrop-blur-sm">
-          <div className="bg-white w-full max-w-lg p-10 shadow-2xl relative">
-            <button onClick={() => setIsModalOpen(false)} className="absolute top-6 right-6 text-gray-400 hover:text-black">
-              <X size={20}/>
+        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4 backdrop-blur-sm">
+          <div className="bg-white w-full max-w-lg p-8 card relative max-h-[90vh] overflow-y-auto shadow-2xl">
+            <button onClick={() => setIsModalOpen(false)} className="absolute top-4 right-4 text-gray-400 hover:text-black">
+              <X size={24}/>
             </button>
-            <h2 className="text-2xl font-black text-olive-950 mb-1">New Request</h2>
-            <p className="text-sm text-gray-400 mb-8">Submit a service request to coordinators</p>
-            <form onSubmit={createAlert} className="space-y-5">
+            <h2 className="text-2xl font-black mb-1">New Request</h2>
+            <p className="text-sm text-gray-500 mb-6">Submit a service request to coordinators</p>
+            <form onSubmit={createAlert} className="space-y-4">
               <div>
-                <label className="block text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-2">Target Forest</label>
+                <label className="block text-xs font-bold text-gray-400 uppercase mb-1">Target Forest</label>
                 <select required className="input-field w-full bg-white" value={formData.forestId} 
                   onChange={e => setFormData({...formData, forestId: e.target.value})}>
                   <option value="">Select forest...</option>
@@ -214,7 +243,7 @@ export function FarmerAlerts() {
                 </select>
               </div>
               <div>
-                <label className="block text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-2">Category</label>
+                <label className="block text-xs font-bold text-gray-400 uppercase mb-1">Category</label>
                 <div className="grid grid-cols-2 gap-2">
                   {ALERT_CATEGORIES.map(cat => {
                     const Icon = cat.icon;
@@ -222,11 +251,11 @@ export function FarmerAlerts() {
                     return (
                       <button key={cat.value} type="button"
                         onClick={() => setFormData({...formData, category: cat.value})}
-                        className={`p-3 border text-sm font-bold transition-all flex items-center gap-2 ${
-                          isSelected ? 'border-olive-900 bg-olive-950 text-white' : 'border-gray-200 text-gray-500 hover:border-gray-300'
+                        className={`p-3 border-2 rounded-none flex items-center gap-2 text-sm font-bold transition-all ${
+                          isSelected ? 'border-olive-600 bg-olive-50 text-olive-900' : 'border-gray-200 text-gray-500 hover:border-gray-300'
                         }`}
                       >
-                        <Icon size={14} /> {cat.label}
+                        <Icon size={16} /> {cat.label}
                       </button>
                     );
                   })}
@@ -234,7 +263,7 @@ export function FarmerAlerts() {
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-2">Urgency</label>
+                  <label className="block text-xs font-bold text-gray-400 uppercase mb-1">Urgency</label>
                   <select className="input-field w-full bg-white" value={formData.urgency} 
                     onChange={e => setFormData({...formData, urgency: e.target.value})}>
                     <option value="NORMAL">Normal</option>
@@ -242,20 +271,20 @@ export function FarmerAlerts() {
                   </select>
                 </div>
                 <div>
-                  <label className="block text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-2">Needed By</label>
+                  <label className="block text-xs font-bold text-gray-400 uppercase mb-1">Needed By</label>
                   <input type="date" className="input-field w-full" value={formData.targetServiceDate} 
                     onChange={e => setFormData({...formData, targetServiceDate: e.target.value})} 
                     min={new Date().toISOString().split('T')[0]} />
                 </div>
               </div>
               <div>
-                <label className="block text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-2">Details</label>
+                <label className="block text-xs font-bold text-gray-400 uppercase mb-1">Details</label>
                 <textarea required rows={4} className="input-field w-full resize-none" 
                   placeholder="Quantities, specific requirements, context..." 
                   value={formData.message} 
                   onChange={e => setFormData({...formData, message: e.target.value})} />
               </div>
-              <button type="submit" className="w-full btn-primary flex items-center justify-center gap-2 mt-4">
+              <button type="submit" className="w-full btn-primary flex items-center justify-center gap-2 mt-2">
                 <Send size={16}/> Submit Request
               </button>
             </form>

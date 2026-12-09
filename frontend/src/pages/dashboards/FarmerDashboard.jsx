@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../../context/AuthContext';
-import { Plus, MapPin, Eye, Trash2, X, TreeDeciduous, Check } from 'lucide-react'; // Only TreeDeciduous needed now
-import { toast } from 'sonner';
+import { Plus, MapPin, Eye, Trash2, X, TreeDeciduous, Check, RefreshCw } from 'lucide-react';import { toast } from 'sonner';
 
 export function FarmerDashboard() {
   const { user } = useAuth();
@@ -66,7 +65,18 @@ export function FarmerDashboard() {
   };
 
   const isLargeGrid = (rows, cols) => (rows * cols) > 100; 
-
+    const handleRefreshGrid = async () => {
+    const toastId = toast.loading("Refreshing grid...");
+    await fetchForests();
+    
+    // Re-find the viewing forest with fresh data
+    const updatedForest = forests.find(f => f.id === viewingForest?.id);
+    if (updatedForest) {
+      setViewingForest(updatedForest);
+    }
+    
+    toast.success("Grid refreshed", { id: toastId });
+  };
   return (
     <div className="space-y-8">
       <div className="flex items-center justify-between border-b-2 border-gray-100 pb-6">
@@ -132,15 +142,29 @@ export function FarmerDashboard() {
           <div className="min-h-screen flex items-start justify-center p-4 pt-12">
             <div className="bg-white w-full max-w-6xl flex flex-col card relative shadow-2xl">
               {/* Sticky Header */}
-              <div className="sticky top-0 z-10 p-6 border-b-2 border-gray-100 flex justify-between items-center bg-white/95 backdrop-blur-sm">
-                <div>
-                  <h2 className="text-2xl font-black text-olive-900">{viewingForest.name}</h2>
-                  <p className="text-xs text-gray-500 font-mono mt-1">
-                    {viewingForest.rows}x{viewingForest.columns} Grid • {viewingForest.trees?.length || 0} Trees
-                  </p>
-                </div>
-                <button onClick={() => setViewingForest(null)} className="text-gray-400 hover:text-black transition-colors"><X size={28} /></button>
+            <div className="sticky top-0 z-10 p-6 border-b-2 border-gray-100 flex justify-between items-center bg-white/95 backdrop-blur-sm">
+              <div>
+                <h2 className="text-2xl font-black text-olive-900">{viewingForest.name}</h2>
+                <p className="text-xs text-gray-500 font-mono mt-1">
+                  {viewingForest.rows}x{viewingForest.columns} Grid • {viewingForest.trees?.length || 0} Trees
+                </p>
               </div>
+              <div className="flex items-center gap-3">
+                <button 
+                  onClick={handleRefreshGrid}
+                  className="p-2 text-gray-400 hover:text-olive-900 hover:bg-olive-50 rounded-lg transition-all"
+                  title="Refresh Grid Data"
+                >
+                  <RefreshCw size={20} />
+                </button>
+                <button 
+                  onClick={() => setViewingForest(null)} 
+                  className="text-gray-400 hover:text-black transition-colors"
+                >
+                  <X size={28} />
+                </button>
+              </div>
+            </div>
               
               {/* Scrollable Grid Area */}
               <div className="flex-1 p-8 bg-gray-100 flex items-center justify-center">

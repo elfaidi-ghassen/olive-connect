@@ -11,4 +11,6 @@ public interface HarvestRepository extends MongoRepository<Harvest, String> {
     List<Harvest> findByFarmerId(String farmerId);
     List<Harvest> findByStatus(String status);
     Optional<Harvest> findByIdAndFarmerId(String id, String farmerId);
+    boolean existsByStaffIdsContaining(String staffId);
+    List<Harvest> findByStaffIdsContaining(String staffId);
 }

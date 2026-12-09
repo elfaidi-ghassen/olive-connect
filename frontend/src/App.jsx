@@ -8,6 +8,8 @@ import { Toaster } from 'sonner'
 import { AdminDashboard } from './pages/dashboards/AdminDashboard'
 import { FarmerDashboard } from './pages/dashboards/FarmerDashboard'
 import { CoordinatorGeneralDashboard } from './pages/dashboards/CoordinatorGeneralDashboard'
+import { CoordinatorHarvestPlans } from './pages/dashboards/CoordinatorHarvestPlans'
+import { CoordinatorStaff } from './pages/dashboards/CoordinatorStaff'
 import { CoordinatorPressoirDashboard } from './pages/dashboards/CoordinatorPressoirDashboard'
 import { AdminOverview } from './pages/dashboards/AdminOverview'
 import { FarmerOverview } from './pages/dashboards/FarmerOverview'
@@ -67,6 +69,8 @@ const router = createBrowserRouter([
 
       // Coordinator General Routes
       { path: '/coord-general/overview', element: <CoordinatorGeneralDashboard /> },
+      { path: '/coord-general/harvest-plans', element: <CoordinatorHarvestPlans /> },
+      { path: '/coord-general/staff', element: <CoordinatorStaff /> },
       { path: '/coord-general/farmers', element: <div className="p-8"><h1 className="text-3xl font-black">FARMER DIRECTORY</h1></div> },
       { path: '/coord-general/reports', element: <div className="p-8"><h1 className="text-3xl font-black">OPERATIONAL REPORTS</h1></div> },
 

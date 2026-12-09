@@ -13,9 +13,14 @@ import java.util.*;
 public class HarvestService {
 
     private final HarvestRepository harvestRepository;
+    private final HarvestStaffAvailabilityService staffAvailabilityService;
 
-    public HarvestService(HarvestRepository harvestRepository) {
+    public HarvestService(
+        HarvestRepository harvestRepository,
+        HarvestStaffAvailabilityService staffAvailabilityService
+    ) {
         this.harvestRepository = harvestRepository;
+        this.staffAvailabilityService = staffAvailabilityService;
     }
 
     // Define valid transitions: Current Status -> [Allowed Next Statuses]
@@ -35,6 +40,7 @@ public class HarvestService {
         if (harvest.getPlannedStartDate() == null) {
             harvest.setPlannedStartDate(LocalDateTime.now());
         }
+        harvest.setStaffIds(List.of());
         
         addLog(harvest, actorRole, "CREATED", Map.of("urgency", harvest.getUrgency()));
         return harvestRepository.save(harvest);
@@ -75,7 +81,11 @@ public class HarvestService {
         addLog(harvest, auth.getName(), "STATUS_CHANGED", 
                Map.of("from", currentStatus, "to", newStatus, "details", details));
 
-        return harvestRepository.save(harvest);
+        Harvest savedHarvest = harvestRepository.save(harvest);
+        if ("PRESSING".equals(newStatus)) {
+            staffAvailabilityService.refreshAvailability(harvest.getStaffIds());
+        }
+        return savedHarvest;
     }
 
     private void addLog(Harvest harvest, String actor, String action, Map<String, Object> details) {

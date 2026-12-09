@@ -18,6 +18,8 @@ const menuItems = {
   ],
   coordinator_general: [
     { path: '/coord-general/overview', label: 'Operations', icon: ClipboardList },
+    { path: '/coord-general/harvest-plans', label: 'Harvest Plans', icon: ClipboardList },
+    { path: '/coord-general/staff', label: 'Staff Management', icon: Users },
     { path: '/coord-general/farmers', label: 'Farmers', icon: Sprout },
     { path: '/coord-general/reports', label: 'Reports', icon: BarChart3 },
   ],

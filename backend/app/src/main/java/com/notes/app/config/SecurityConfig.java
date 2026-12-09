@@ -44,6 +44,7 @@ public class SecurityConfig {
                 // Role-Specific Endpoints
                 .requestMatchers("/api/admin/**").hasRole("ADMIN")
                 .requestMatchers("/api/farmer/**").hasRole("FARMER") // Explicit Farmer Access
+                .requestMatchers("/api/coordinators/general/**").hasRole("COORDINATOR_GENERAL")
                 .requestMatchers("/api/coordinators/**").hasAnyRole("COORDINATOR_GENERAL", "COORDINATOR_PRESSOIR", "COORDINATEUR_LOGISTIQUE")
                 
                 // Everything else requires a valid token

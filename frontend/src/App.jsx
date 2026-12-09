@@ -37,15 +37,15 @@ function RoleBasedDashboard() {
   if (!user) return <Navigate to="/login" />;
 
   switch (user.role) {
-    case 'admin': 
-      return <Navigate to="/admin/overview" replace />; 
-    case 'coordinator_general': 
-      return <CoordinatorGeneralDashboard />;
-    case 'coordinator_pressoir': 
+    case 'admin':
+      return <Navigate to="/admin/overview" replace />;
+    case 'coordinator_general':
+      return <Navigate to="/coord-general/overview" replace />;
+    case 'coordinator_pressoir':
       return <CoordinatorPressoirDashboard />;
     case 'farmer':
-      return <Navigate to="/farmer/overview" replace />; 
-    default: 
+      return <Navigate to="/farmer/overview" replace />;
+    default:
       return <FarmerDashboard />;
   }
 }
@@ -59,20 +59,21 @@ const router = createBrowserRouter([
     element: <ProtectedLayout />,
     children: [
       { path: '/', element: <RoleBasedDashboard /> },
-      
+
       // Admin Routes
       { path: '/admin/users', element: <AdminDashboard /> },
       { path: '/admin/overview', element: <AdminOverview /> },
       { path: '/admin/settings', element: <div className="p-8"><h1 className="text-3xl font-black">SYSTEM SETTINGS</h1></div> },
-      
+
       // Coordinator General Routes
+      { path: '/coord-general/overview', element: <CoordinatorGeneralDashboard /> },
       { path: '/coord-general/farmers', element: <div className="p-8"><h1 className="text-3xl font-black">FARMER DIRECTORY</h1></div> },
       { path: '/coord-general/reports', element: <div className="p-8"><h1 className="text-3xl font-black">OPERATIONAL REPORTS</h1></div> },
-      
+
       // Pressoir Routes
       { path: '/pressoir/quality', element: <div className="p-8"><h1 className="text-3xl font-black">QUALITY CONTROL</h1></div> },
       { path: '/pressoir/inventory', element: <div className="p-8"><h1 className="text-3xl font-black">INVENTORY LOG</h1></div> },
-      
+
       // Farmer Routes - UPDATED WITH ALERTS
       { path: '/farmer/overview', element: <FarmerOverview /> },
       { path: '/farmer/groves', element: <FarmerDashboard /> },
@@ -93,9 +94,9 @@ export default function App() {
   return (
     <AuthProvider>
       <RouterProvider router={router} />
-      <Toaster 
-        position="top-right" 
-        richColors 
+      <Toaster
+        position="top-right"
+        richColors
         theme="light"
         toastOptions={{
           style: {

@@ -17,7 +17,7 @@ const menuItems = {
     { path: '/admin/settings', label: 'System Settings', icon: Settings },
   ],
   coordinator_general: [
-    { path: '/', label: 'Operations', icon: ClipboardList },
+    { path: '/coord-general/overview', label: 'Operations', icon: ClipboardList },
     { path: '/coord-general/farmers', label: 'Farmers', icon: Sprout },
     { path: '/coord-general/reports', label: 'Reports', icon: BarChart3 },
   ],

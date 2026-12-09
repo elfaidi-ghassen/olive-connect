@@ -10,6 +10,7 @@ import { CoordinatorGeneralDashboard } from './pages/dashboards/CoordinatorGener
 import { CoordinatorPressoirDashboard } from './pages/dashboards/CoordinatorPressoirDashboard'
 import { Toaster } from 'sonner'
 import { AdminOverview } from './pages/dashboards/AdminOverview'
+import { FarmerOverview } from './pages/dashboards/FarmerOverview'
 
 function ProtectedLayout() {
   const { isAuthenticated, isLoading } = useAuth();
@@ -43,6 +44,8 @@ function RoleBasedDashboard() {
       return <CoordinatorGeneralDashboard />;
     case 'coordinator_pressoir': 
       return <CoordinatorPressoirDashboard />;
+    case 'farmer':
+      return <Navigate to="/farmer/overview" replace />; 
     default: 
       return <FarmerDashboard />;
   }
@@ -64,6 +67,8 @@ const router = createBrowserRouter([
       { path: '/coord-general/reports', element: <div className="p-8"><h1 className="text-3xl font-black">OPERATIONAL REPORTS</h1></div> },
       { path: '/pressoir/quality', element: <div className="p-8"><h1 className="text-3xl font-black">QUALITY CONTROL</h1></div> },
       { path: '/pressoir/inventory', element: <div className="p-8"><h1 className="text-3xl font-black">INVENTORY LOG</h1></div> },
+      { path: '/farmer/overview', element: <FarmerOverview /> },
+      { path: '/farmer/groves', element: <FarmerDashboard /> },
       { path: '/farmer/tasks', element: <div className="p-8"><h1 className="text-3xl font-black">MY TASKS</h1></div> },
       { path: '/farmer/weather', element: <div className="p-8"><h1 className="text-3xl font-black">WEATHER ALERTS</h1></div> },
     ],

@@ -5,7 +5,8 @@ import {
   ClipboardList, Sprout, BarChart3, 
   Factory, CheckCircle, Package, 
   Home, CheckSquare, CloudSun, LogOut,
-  Truck, MapPin, Warehouse // NEW icons for logistics
+  Truck, MapPin, Warehouse, // NEW icons for logistics
+  TreeDeciduous
 } from 'lucide-react'
 
 const menuItems = {
@@ -31,7 +32,8 @@ const menuItems = {
     { path: '/logistics/warehouse', label: 'Warehouse', icon: Warehouse },
   ],
   farmer: [
-    { path: '/', label: 'My Dashboard', icon: Home },
+    { path: '/farmer/overview', label: 'Field Overview', icon: LayoutDashboard },
+    { path: '/farmer/groves', label: 'My Groves', icon: TreeDeciduous },
     { path: '/farmer/tasks', label: 'Assigned Tasks', icon: CheckSquare },
     { path: '/farmer/weather', label: 'Weather & Alerts', icon: CloudSun },
   ],

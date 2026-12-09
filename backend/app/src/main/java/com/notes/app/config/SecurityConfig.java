@@ -22,7 +22,6 @@ import com.notes.app.repository.UserRepository;
 
 import javax.crypto.spec.SecretKeySpec;
 import java.nio.charset.StandardCharsets;
-import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
 
@@ -38,10 +37,16 @@ public class SecurityConfig {
             .csrf(csrf -> csrf.disable())
             .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(auth -> auth
+                // Public Endpoints
                 .requestMatchers("/api/auth/**").permitAll()
                 .requestMatchers("/api/dev/**").permitAll()
+                
+                // Role-Specific Endpoints
                 .requestMatchers("/api/admin/**").hasRole("ADMIN")
-                .requestMatchers("/api/coordinators/**").hasAnyRole("COORDINATOR_GENERAL", "COORDINATOR_PRESSOIR")
+                .requestMatchers("/api/farmer/**").hasRole("FARMER") // Explicit Farmer Access
+                .requestMatchers("/api/coordinators/**").hasAnyRole("COORDINATOR_GENERAL", "COORDINATOR_PRESSOIR", "COORDINATEUR_LOGISTIQUE")
+                
+                // Everything else requires a valid token
                 .anyRequest().authenticated()
             )
             .oauth2ResourceServer(oauth2 -> oauth2
@@ -51,13 +56,13 @@ public class SecurityConfig {
         return http.build();
     }
 
-    // This converter takes the "role" claim from the JWT and turns it into ROLE_XXX
     @Bean
     public JwtAuthenticationConverter jwtAuthenticationConverter() {
         JwtAuthenticationConverter converter = new JwtAuthenticationConverter();
         converter.setJwtGrantedAuthoritiesConverter(jwt -> {
             String role = jwt.getClaimAsString("role");
-            if (role != null) {
+            if (role != null && !role.isEmpty()) {
+                // Converts "farmer" to "ROLE_FARMER" which Spring Security expects
                 return List.of(new SimpleGrantedAuthority("ROLE_" + role.toUpperCase()));
             }
             return Collections.emptyList();
@@ -89,6 +94,6 @@ public class SecurityConfig {
     @Bean
     public UserDetailsService userDetailsService(UserRepository repo) {
         return username -> repo.findByUsername(username)
-            .orElseThrow(() -> new UsernameNotFoundException("User not found"));
+            .orElseThrow(() -> new UsernameNotFoundException("User not found: " + username));
     }
 }

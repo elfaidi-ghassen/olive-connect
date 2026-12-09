@@ -31,7 +31,11 @@ public class HarvestService {
     }
 
     public Harvest createHarvest(Harvest harvest, String actorRole) {
-        harvest.setStartDate(LocalDateTime.now());
+        // ✅ FIX: Use plannedStartDate instead of non-existent setStartDate()
+        if (harvest.getPlannedStartDate() == null) {
+            harvest.setPlannedStartDate(LocalDateTime.now());
+        }
+        
         addLog(harvest, actorRole, "CREATED", Map.of("urgency", harvest.getUrgency()));
         return harvestRepository.save(harvest);
     }
@@ -49,14 +53,21 @@ public class HarvestService {
             throw new RuntimeException("Invalid transition from " + currentStatus + " to " + newStatus);
         }
 
-        // Update stats if provided
+        // Update production metrics if provided by coordinator
         if (weightKg != null) harvest.setTotalOliveWeightKg(weightKg);
         if (oilLiters != null) harvest.setTotalOilLiters(oilLiters);
         
         harvest.setStatus(newStatus);
-        if ("COMPLETED".equals(newStatus)) harvest.setEndDate(LocalDateTime.now());
 
-        // Create detailed audit log
+        // ✅ AUTOMATIC EFFECTIVE DATE TRACKING
+        if ("GATHERING".equals(newStatus)) {
+            harvest.setEffectiveStartDate(LocalDateTime.now());
+        }
+        if ("COMPLETED".equals(newStatus)) {
+            harvest.setEffectiveEndDate(LocalDateTime.now());
+        }
+
+        // Create detailed audit log entry
         Map<String, Object> details = new HashMap<>();
         if (weightKg != null) details.put("weightKg", weightKg);
         if (oilLiters != null) details.put("oilLiters", oilLiters);
@@ -69,6 +80,7 @@ public class HarvestService {
 
     private void addLog(Harvest harvest, String actor, String action, Map<String, Object> details) {
         HarvestLog log = new HarvestLog();
+        log.setTimestamp(LocalDateTime.now());
         log.setActorRole(actor);
         log.setAction(action);
         log.setDetails(details);

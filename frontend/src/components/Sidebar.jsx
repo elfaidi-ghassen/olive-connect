@@ -6,7 +6,8 @@ import {
   Factory, CheckCircle, Package, 
   Home, CheckSquare, CloudSun, LogOut,
   Truck, MapPin, Warehouse, // NEW icons for logistics
-  TreeDeciduous
+  TreeDeciduous,
+  Bell
 } from 'lucide-react'
 
 const menuItems = {
@@ -35,7 +36,8 @@ const menuItems = {
     { path: '/farmer/overview', label: 'Field Overview', icon: LayoutDashboard },
     { path: '/farmer/groves', label: 'My Groves', icon: TreeDeciduous },
     { path: '/farmer/harvests', label: 'Harvest Plans', icon: ClipboardList }, // NEW
-    { path: '/farmer/weather', label: 'Weather & Alerts', icon: CloudSun },
+    { path: '/farmer/alerts', label: 'Requests & Alerts', icon: Bell }
+ 
   ],
 }
 

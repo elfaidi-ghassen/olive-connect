@@ -11,7 +11,8 @@ import { CoordinatorGeneralDashboard } from './pages/dashboards/CoordinatorGener
 import { CoordinatorPressoirDashboard } from './pages/dashboards/CoordinatorPressoirDashboard'
 import { AdminOverview } from './pages/dashboards/AdminOverview'
 import { FarmerOverview } from './pages/dashboards/FarmerOverview'
-import { FarmerHarvests } from './pages/dashboards/FarmerHarvests' // NEW IMPORT
+import { FarmerHarvests } from './pages/dashboards/FarmerHarvests'
+import { FarmerAlerts } from './pages/dashboards/FarmerAlerts' // ✅ NEW IMPORT
 
 function ProtectedLayout() {
   const { isAuthenticated, isLoading } = useAuth();
@@ -72,10 +73,11 @@ const router = createBrowserRouter([
       { path: '/pressoir/quality', element: <div className="p-8"><h1 className="text-3xl font-black">QUALITY CONTROL</h1></div> },
       { path: '/pressoir/inventory', element: <div className="p-8"><h1 className="text-3xl font-black">INVENTORY LOG</h1></div> },
       
-      // Farmer Routes - UPDATED WITH HARVESTS
+      // Farmer Routes - UPDATED WITH ALERTS
       { path: '/farmer/overview', element: <FarmerOverview /> },
       { path: '/farmer/groves', element: <FarmerDashboard /> },
-      { path: '/farmer/harvests', element: <FarmerHarvests /> }, // NEW ROUTE
+      { path: '/farmer/harvests', element: <FarmerHarvests /> },
+      { path: '/farmer/alerts', element: <FarmerAlerts /> }, // ✅ NEW ROUTE
       { path: '/farmer/tasks', element: <div className="p-8"><h1 className="text-3xl font-black">MY TASKS</h1></div> },
       { path: '/farmer/weather', element: <div className="p-8"><h1 className="text-3xl font-black">WEATHER ALERTS</h1></div> },
     ],

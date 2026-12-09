@@ -14,14 +14,16 @@ public class Harvest {
     private String farmerId;
     private String forestId;
     private String forestName;
-    private LocalDateTime expectedDate;
+    
+    private String urgency; // URGENT, NORMAL
+    private Double totalOliveWeightKg; // Null until gathered
+    private Double totalOilLiters;     // Null until pressed
+    
+    private String status; // PLANNED, GATHERING, GATHERED, IN_TRANSIT, PRESSING, PRESSED, DELIVERED, COMPLETED
+    
+    private LocalDateTime plannedDate;
     private LocalDateTime startDate;
     private LocalDateTime endDate;
-    private String status; // PLANNED, GATHERING, GATHERED, TRANSPORT, PRESSING, PRESSED, DELIVERED, DONE
-    
-    private double totalOliveWeightKg;
-    private double totalOilLiters;
-    private double yieldPercentage;
     
     private List<HarvestLog> historyLog;
 
@@ -29,6 +31,7 @@ public class Harvest {
         this.id = UUID.randomUUID().toString();
         this.status = "PLANNED";
         this.historyLog = new ArrayList<>();
+        this.plannedDate = LocalDateTime.now();
     }
 
     // Getters and Setters
@@ -40,20 +43,20 @@ public class Harvest {
     public void setForestId(String forestId) { this.forestId = forestId; }
     public String getForestName() { return forestName; }
     public void setForestName(String forestName) { this.forestName = forestName; }
-    public LocalDateTime getExpectedDate() { return expectedDate; }
-    public void setExpectedDate(LocalDateTime expectedDate) { this.expectedDate = expectedDate; }
+    public String getUrgency() { return urgency; }
+    public void setUrgency(String urgency) { this.urgency = urgency; }
+    public Double getTotalOliveWeightKg() { return totalOliveWeightKg; }
+    public void setTotalOliveWeightKg(Double totalOliveWeightKg) { this.totalOliveWeightKg = totalOliveWeightKg; }
+    public Double getTotalOilLiters() { return totalOilLiters; }
+    public void setTotalOilLiters(Double totalOilLiters) { this.totalOilLiters = totalOilLiters; }
+    public String getStatus() { return status; }
+    public void setStatus(String status) { this.status = status; }
+    public LocalDateTime getPlannedDate() { return plannedDate; }
+    public void setPlannedDate(LocalDateTime plannedDate) { this.plannedDate = plannedDate; }
     public LocalDateTime getStartDate() { return startDate; }
     public void setStartDate(LocalDateTime startDate) { this.startDate = startDate; }
     public LocalDateTime getEndDate() { return endDate; }
     public void setEndDate(LocalDateTime endDate) { this.endDate = endDate; }
-    public String getStatus() { return status; }
-    public void setStatus(String status) { this.status = status; }
-    public double getTotalOliveWeightKg() { return totalOliveWeightKg; }
-    public void setTotalOliveWeightKg(double totalOliveWeightKg) { this.totalOliveWeightKg = totalOliveWeightKg; }
-    public double getTotalOilLiters() { return totalOilLiters; }
-    public void setTotalOilLiters(double totalOilLiters) { this.totalOilLiters = totalOilLiters; }
-    public double getYieldPercentage() { return yieldPercentage; }
-    public void setYieldPercentage(double yieldPercentage) { this.yieldPercentage = yieldPercentage; }
     public List<HarvestLog> getHistoryLog() { return historyLog; }
     public void setHistoryLog(List<HarvestLog> historyLog) { this.historyLog = historyLog; }
 }

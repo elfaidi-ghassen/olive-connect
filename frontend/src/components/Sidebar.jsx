@@ -34,7 +34,7 @@ const menuItems = {
   farmer: [
     { path: '/farmer/overview', label: 'Field Overview', icon: LayoutDashboard },
     { path: '/farmer/groves', label: 'My Groves', icon: TreeDeciduous },
-    { path: '/farmer/tasks', label: 'Assigned Tasks', icon: CheckSquare },
+    { path: '/farmer/harvests', label: 'Harvest Plans', icon: ClipboardList }, // NEW
     { path: '/farmer/weather', label: 'Weather & Alerts', icon: CloudSun },
   ],
 }

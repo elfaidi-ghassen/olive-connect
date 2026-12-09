@@ -43,30 +43,36 @@ export function Login({ onLogin }) {
       }
 
       if (!res.ok) {
-        // Specific handling for 401 Unauthorized (Wrong password/username)
         if (res.status === 401) {
           throw new Error('Invalid username or password');
         }
         
-        // Use the message from the backend if available, otherwise a generic one
         const msg = data?.message || (mode === 'login' ? 'Login failed' : 'Registration failed');
         throw new Error(msg);
       }
 
-      // Success flow
+      // ✅ SUCCESS FLOW - FIXED TO INCLUDE ID
+      console.log("📦 Raw Auth Response:", data);
+      
+      // Save ALL fields including id to localStorage
       localStorage.setItem('token', data.token);
       localStorage.setItem('role', data.role);
       localStorage.setItem('username', data.username);
+      localStorage.setItem('userId', data.id); // <-- CRITICAL FIX
 
-      onLogin({ username: data.username, role: data.role })
-      navigate('/', { replace: true })
+      // Pass the ENTIRE response object so AuthContext gets the id
+      onLogin(data); 
+      
+      navigate('/', { replace: true });
 
     } catch (err) {
       setError(err.message)
     } finally {
       setIsLoading(false)
     }
-  }  function fillUser(u) {
+  }  
+
+  function fillUser(u) {
     setUsername(u.username)
     setPassword(u.password)
     setMode('login')

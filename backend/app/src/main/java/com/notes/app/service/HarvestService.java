@@ -3,9 +3,10 @@ package com.notes.app.service;
 import com.notes.app.model.Harvest;
 import com.notes.app.model.HarvestLog;
 import com.notes.app.model.Forest;
-import com.notes.app.model.Tree;
+import com.notes.app.model.Notification;
 import com.notes.app.model.User;
 import com.notes.app.repository.HarvestRepository;
+import com.notes.app.repository.NotificationRepository;
 import com.notes.app.repository.UserRepository;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
@@ -19,15 +20,18 @@ import java.util.*;
 public class HarvestService {
 
     private final HarvestRepository harvestRepository;
+    private final NotificationRepository notificationRepository;
     private final HarvestStaffAvailabilityService staffAvailabilityService;
     private final UserRepository userRepository;
 
     public HarvestService(
         HarvestRepository harvestRepository,
+        NotificationRepository notificationRepository,
         HarvestStaffAvailabilityService staffAvailabilityService,
         UserRepository userRepository
     ) {
         this.harvestRepository = harvestRepository;
+        this.notificationRepository = notificationRepository;
         this.staffAvailabilityService = staffAvailabilityService;
         this.userRepository = userRepository;
     }
@@ -112,6 +116,13 @@ public class HarvestService {
         if ("GATHERED".equals(newStatus)) {
             requireAllTreesHarvested(harvest);
         }
+        boolean notifyFarmer = shouldNotifyFarmer(currentStatus, newStatus);
+        if (notifyFarmer && (harvest.getFarmerId() == null || harvest.getFarmerId().isBlank())) {
+            throw new ResponseStatusException(
+                HttpStatus.INTERNAL_SERVER_ERROR,
+                "Harvest plan has no farmer associated for status notification."
+            );
+        }
 
         // Update production metrics if provided by coordinator
         if (weightKg != null) harvest.setTotalOliveWeightKg(weightKg);
@@ -147,7 +158,30 @@ public class HarvestService {
         } else if ("COMPLETED".equals(newStatus)) {
             staffAvailabilityService.refreshAvailability(assignedStaffIds);
         }
+        if (notifyFarmer) {
+            notifyFarmerOfStatusChange(savedHarvest, newStatus);
+        }
         return savedHarvest;
+    }
+
+    private static boolean shouldNotifyFarmer(String currentStatus, String newStatus) {
+        return ("PLANNED".equals(currentStatus) && "GATHERING".equals(newStatus))
+            || ("DELIVERED".equals(currentStatus) && "COMPLETED".equals(newStatus));
+    }
+
+    private void notifyFarmerOfStatusChange(Harvest harvest, String newStatus) {
+        String groveName = harvest.getForestName() == null || harvest.getForestName().isBlank()
+            ? "your grove"
+            : harvest.getForestName();
+        String message = "GATHERING".equals(newStatus)
+            ? "Harvest plan for " + groveName + " has started gathering."
+            : "Harvest plan for " + groveName + " has been completed.";
+
+        Notification notification = new Notification();
+        notification.setUserId(harvest.getFarmerId());
+        notification.setMessage(message);
+        notification.setRelatedId(harvest.getId());
+        notificationRepository.save(notification);
     }
 
     private void requireTransitionRole(String currentStatus, String newStatus, Authentication auth) {

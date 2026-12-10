@@ -7,7 +7,8 @@ import {
   Home, CheckSquare, CloudSun, LogOut,
   Truck, MapPin, Warehouse, // NEW icons for logistics
   TreeDeciduous,
-  Bell
+  Bell,
+  Map
 } from 'lucide-react'
 
 const menuItems = {
@@ -39,6 +40,7 @@ const menuItems = {
   farmer: [
     { path: '/farmer/overview', label: 'Field Overview', icon: LayoutDashboard },
     { path: '/farmer/groves', label: 'My Groves', icon: TreeDeciduous },
+    { path: '/farmer/forest-map', label: 'Forest Map', icon: Map },
     { path: '/farmer/harvests', label: 'Harvest Plans', icon: ClipboardList }, // NEW
     { path: '/farmer/alerts', label: 'Requests & Alerts', icon: Bell }
 
@@ -56,17 +58,19 @@ export function Sidebar() {
   const IconComponent = LogOut // For the logout button
 
   return (
-    <aside className="w-64 bg-gray-50 border-r-2 border-gray-100 flex flex-col h-screen sticky top-0">
-      <div className="p-8 border-b-2 border-gray-100">
-        <h1
-          className="text-2xl font-black tracking-tighter text-olive-900 cursor-pointer hover:text-olive-700 transition-colors"
+    <aside className="sticky top-0 flex h-screen w-16 shrink-0 flex-col border-r-2 border-gray-100 bg-gray-50 md:w-64">
+      <div className="border-b-2 border-gray-100 p-3 md:p-8">
+        <button
+          aria-label="Go to dashboard"
+          className="text-2xl font-black tracking-tighter text-olive-900 transition-colors hover:text-olive-700"
           onClick={() => navigate('/')}
         >
-          OLIVE<span className="text-olive-600">.</span>CONNECT
-        </h1>
+          <span className="md:hidden">O<span className="text-olive-600">.</span></span>
+          <span className="hidden md:inline">OLIVE<span className="text-olive-600">.</span>CONNECT</span>
+        </button>
       </div>
 
-      <nav className="flex-1 py-6">
+      <nav aria-label="Dashboard" className="flex-1 py-3 md:py-6">
         <ul className="space-y-1">
           {items.map((item) => {
             const isActive = location.pathname === item.path
@@ -75,13 +79,14 @@ export function Sidebar() {
             return (
               <li key={item.path}>
                 <button
+                  aria-label={item.label}
                   onClick={() => navigate(item.path)}
-                  className={`w-full text-left sidebar-link flex items-center gap-3 ${
+                  className={`w-full justify-center text-left sidebar-link flex items-center gap-3 md:justify-start ${
                     isActive ? 'sidebar-link-active' : ''
                   }`}
                 >
                   <Icon size={20} strokeWidth={2} />
-                  <span>{item.label}</span>
+                  <span className="hidden md:inline">{item.label}</span>
                 </button>
               </li>
             )
@@ -89,21 +94,23 @@ export function Sidebar() {
         </ul>
       </nav>
 
-      <div className="p-6 border-t-2 border-gray-100">
-        <div className="mb-4">
+      <div className="border-t-2 border-gray-100 p-2 md:p-6">
+        <div className="mb-4 hidden md:block">
           <p className="text-xs font-bold text-gray-400 uppercase tracking-widest mb-1">Logged in as</p>
           <p className="font-bold text-olive-900 truncate">{user.username}</p>
           <p className="text-xs text-olive-600 font-mono uppercase">{user.role}</p>
         </div>
         <button
+          aria-label="Sign Out"
+          title="Sign Out"
           onClick={() => {
             logout()
             navigate('/login')
           }}
-          className="w-full btn-secondary text-xs py-2 flex items-center justify-center gap-2"
+          className="w-full btn-secondary flex items-center justify-center gap-2 px-2 py-2 text-xs"
         >
           <LogOut size={16} />
-          Sign Out
+          <span className="hidden md:inline">Sign Out</span>
         </button>
       </div>
     </aside>

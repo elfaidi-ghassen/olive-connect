@@ -13,6 +13,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/api/farmer")
@@ -46,11 +47,47 @@ public class FarmerController {
     }
 
     @PostMapping("/forests")
-    public ResponseEntity<List<Forest>> addForest(@RequestBody Forest forest, Authentication auth) {
+    public ResponseEntity<?> addForest(@RequestBody Forest forest, Authentication auth) {
+        if (!hasValidCoordinates(forest.getLatitude(), forest.getLongitude())) {
+            return ResponseEntity.badRequest().body("A valid map location is required.");
+        }
+
         User user = userRepository.findByUsername(getUsername(auth)).orElseThrow();
         user.getForests().add(forest);
         userRepository.save(user);
         return ResponseEntity.ok(user.getForests());
+    }
+
+    @PatchMapping("/forests/{forestId}/location")
+    public ResponseEntity<?> updateForestLocation(@PathVariable String forestId,
+                                                 @RequestBody Map<String, Double> coordinates,
+                                                 Authentication auth) {
+        Double latitude = coordinates.get("latitude");
+        Double longitude = coordinates.get("longitude");
+        if (!hasValidCoordinates(latitude, longitude)) {
+            return ResponseEntity.badRequest().body("A valid map location is required.");
+        }
+
+        User user = userRepository.findByUsername(getUsername(auth)).orElseThrow();
+        Forest forest = user.getForests().stream()
+            .filter(candidate -> forestId.equals(candidate.getId()))
+            .findFirst()
+            .orElse(null);
+        if (forest == null) {
+            return ResponseEntity.notFound().build();
+        }
+
+        forest.setLatitude(latitude);
+        forest.setLongitude(longitude);
+        userRepository.save(user);
+        return ResponseEntity.ok(forest);
+    }
+
+    private static boolean hasValidCoordinates(Double latitude, Double longitude) {
+        return latitude != null && longitude != null
+            && Double.isFinite(latitude) && Double.isFinite(longitude)
+            && latitude >= -90 && latitude <= 90
+            && longitude >= -180 && longitude <= 180;
     }
 
     @PatchMapping(value = "/forests/{forestId}/status", consumes = "text/plain")

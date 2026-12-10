@@ -5,7 +5,7 @@ export function Layout() {
   return (
     <div className="flex min-h-screen bg-white">
       <Sidebar />
-      <main className="flex-1 p-12 overflow-y-auto">
+      <main className="min-w-0 flex-1 overflow-y-auto p-4 md:p-12">
         <div className="max-w-5xl mx-auto">
           <Outlet />
         </div>

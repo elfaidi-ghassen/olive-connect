@@ -8,6 +8,8 @@ public class Forest {
     private String id;
     private String name;
     private String location;
+    private Double latitude;
+    private Double longitude;
     private String oliveType;
     private int rows;
     private int columns;
@@ -43,6 +45,10 @@ public class Forest {
     public void setName(String name) { this.name = name; }
     public String getLocation() { return location; }
     public void setLocation(String location) { this.location = location; }
+    public Double getLatitude() { return latitude; }
+    public void setLatitude(Double latitude) { this.latitude = latitude; }
+    public Double getLongitude() { return longitude; }
+    public void setLongitude(Double longitude) { this.longitude = longitude; }
     public String getOliveType() { return oliveType; }
     public void setOliveType(String oliveType) { this.oliveType = oliveType; }
     public int getRows() { return rows; }

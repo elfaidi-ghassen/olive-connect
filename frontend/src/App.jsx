@@ -1,4 +1,5 @@
 import { createBrowserRouter, RouterProvider, Navigate, Outlet } from 'react-router-dom'
+import { lazy, Suspense } from 'react'
 import { AuthProvider, useAuth } from './context/AuthContext'
 import { Layout } from './components/Layout'
 import { Login } from './pages/Login'
@@ -16,6 +17,9 @@ import { AdminOverview } from './pages/dashboards/AdminOverview'
 import { FarmerOverview } from './pages/dashboards/FarmerOverview'
 import { FarmerHarvests } from './pages/dashboards/FarmerHarvests'
 import { FarmerAlerts } from './pages/dashboards/FarmerAlerts' // ✅ NEW IMPORT
+
+const FarmerForestMap = lazy(() => import('./pages/dashboards/FarmerForestMap')
+  .then(({ FarmerForestMap: ForestMap }) => ({ default: ForestMap })));
 
 function ProtectedLayout() {
   const { isAuthenticated, isLoading } = useAuth();
@@ -87,6 +91,14 @@ const router = createBrowserRouter([
       // Farmer Routes - UPDATED WITH ALERTS
       { path: '/farmer/overview', element: <FarmerOverview /> },
       { path: '/farmer/groves', element: <FarmerDashboard /> },
+      {
+        path: '/farmer/forest-map',
+        element: (
+          <Suspense fallback={<div className="p-8 text-sm font-semibold text-olive-900">Loading forest map…</div>}>
+            <FarmerForestMap />
+          </Suspense>
+        ),
+      },
       { path: '/farmer/harvests', element: <FarmerHarvests /> },
       { path: '/farmer/alerts', element: <FarmerAlerts /> }, // ✅ NEW ROUTE
       { path: '/farmer/tasks', element: <div className="p-8"><h1 className="text-3xl font-black">MY TASKS</h1></div> },

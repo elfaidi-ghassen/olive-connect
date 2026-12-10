@@ -1,13 +1,27 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../../context/AuthContext';
-import { Plus, MapPin, Eye, Trash2, X, TreeDeciduous, Check, RefreshCw } from 'lucide-react';import { toast } from 'sonner';
+import { Plus, MapPin, Eye, X, TreeDeciduous, Check, RefreshCw } from 'lucide-react';
+import { toast } from 'sonner';
+
+const EMPTY_FOREST_FORM = {
+  name: '',
+  location: '',
+  latitude: null,
+  longitude: null,
+  oliveType: '',
+  rows: 5,
+  columns: 5,
+};
+const ForestLocationPicker = React.lazy(() => import('../../components/ForestLocationPicker')
+  .then(({ ForestLocationPicker: LocationPicker }) => ({ default: LocationPicker })));
 
 export function FarmerDashboard() {
   const { user } = useAuth();
   const [forests, setForests] = useState([]);
   const [viewingForest, setViewingForest] = useState(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [formData, setFormData] = useState({ name: '', location: '', oliveType: '', rows: 5, columns: 5 });
+  const [locationPickerTarget, setLocationPickerTarget] = useState(null);
+  const [formData, setFormData] = useState(EMPTY_FOREST_FORM);
 
   useEffect(() => { fetchForests(); }, []);
 
@@ -21,16 +35,56 @@ export function FarmerDashboard() {
 
   const handleAddForest = async (e) => {
     e.preventDefault();
+    if (!Number.isFinite(formData.latitude) || !Number.isFinite(formData.longitude)) {
+      toast.error('Choose the forest location on the map before creating it.');
+      return;
+    }
+
     const token = localStorage.getItem('token');
-    const res = await fetch('/api/farmer/forests', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
-      body: JSON.stringify(formData)
-    });
-    if (res.ok) {
+    try {
+      const res = await fetch('/api/farmer/forests', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+        body: JSON.stringify(formData)
+      });
+
+      if (!res.ok) {
+        const message = await res.text();
+        throw new Error(message || 'Could not create the forest.');
+      }
+
       toast.success("Forest planted!");
       setIsModalOpen(false);
+      setFormData(EMPTY_FOREST_FORM);
       fetchForests();
+    } catch (error) {
+      console.error(error);
+      toast.error(error.message || 'Could not create the forest.');
+    }
+  };
+
+  const saveForestLocation = async (forestId, position) => {
+    const token = localStorage.getItem('token');
+    try {
+      const res = await fetch(`/api/farmer/forests/${forestId}/location`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+        body: JSON.stringify(position)
+      });
+
+      if (!res.ok) {
+        const message = await res.text();
+        throw new Error(message || 'Could not save this forest location.');
+      }
+
+      const updatedForest = await res.json();
+      setForests(prev => prev.map(forest => forest.id === forestId ? updatedForest : forest));
+      toast.success('Forest location saved.');
+      return true;
+    } catch (error) {
+      console.error(error);
+      toast.error(error.message || 'Could not save this forest location.');
+      return false;
     }
   };
 
@@ -95,13 +149,20 @@ export function FarmerDashboard() {
           const validOptions = getValidTransitions(forest.status);
           return (
             <div key={forest.id} className="card p-6 border-2 border-gray-100 hover:border-olive-600 transition-all">
-              <div className="flex justify-between items-start mb-4">
+              <div className="flex justify-between items-start mb-4 gap-3">
                 <div>
                   <h3 className="text-xl font-black text-olive-900">{forest.name}</h3>
                   <p className="text-xs font-mono text-gray-400 flex items-center gap-1 mt-1">
-                    <MapPin size={12} /> {forest.location}
+                    <MapPin size={12} /> {forest.location || 'Location not provided'}
                   </p>
                 </div>
+                <button
+                  className="shrink-0 text-xs font-bold text-olive-800 underline underline-offset-2 hover:text-olive-600"
+                  onClick={() => setLocationPickerTarget({ type: 'forest', forest })}
+                  type="button"
+                >
+                  {forest.latitude == null || forest.longitude == null ? 'Add map pin' : 'Change map pin'}
+                </button>
               </div>
               
               <div className="mb-6">
@@ -240,15 +301,50 @@ export function FarmerDashboard() {
             <form onSubmit={handleAddForest} className="space-y-4">
               <input required placeholder="Name" className="input-field w-full" value={formData.name} onChange={e => setFormData({...formData, name: e.target.value})} />
               <input required placeholder="Location" className="input-field w-full" value={formData.location} onChange={e => setFormData({...formData, location: e.target.value})} />
+              <div>
+                <button
+                  className="btn-secondary flex w-full items-center justify-center gap-2"
+                  onClick={() => setLocationPickerTarget({ type: 'new' })}
+                  type="button"
+                >
+                  <MapPin size={18} />
+                  {formData.latitude == null ? 'Choose location on map' : 'Update map location'}
+                </button>
+                <p className="mt-2 text-xs leading-5 text-gray-600" aria-live="polite">
+                  {formData.latitude == null
+                    ? 'A map pin is required to save this forest.'
+                    : `Coordinates: ${formData.latitude.toFixed(6)}, ${formData.longitude.toFixed(6)}`}
+                </p>
+              </div>
               <input required placeholder="Olive Type" className="input-field w-full" value={formData.oliveType} onChange={e => setFormData({...formData, oliveType: e.target.value})} />
               <div className="grid grid-cols-2 gap-4">
                 <input type="number" placeholder="Rows" className="input-field w-full" value={formData.rows} onChange={e => setFormData({...formData, rows: parseInt(e.target.value)})} />
                 <input type="number" placeholder="Cols" className="input-field w-full" value={formData.columns} onChange={e => setFormData({...formData, columns: parseInt(e.target.value)})} />
               </div>
-              <button type="submit" className="w-full btn-primary mt-4">Create</button>
+              <button type="submit" disabled={formData.latitude == null || formData.longitude == null} className="w-full btn-primary mt-4">
+                Create Forest
+              </button>
             </form>
           </div>
         </div>
+      )}
+      {locationPickerTarget && (
+        <React.Suspense fallback={<div className="fixed inset-0 z-[70] flex items-center justify-center bg-gray-950/70 text-sm font-semibold text-white">Loading map…</div>}>
+          <ForestLocationPicker
+            initialPosition={locationPickerTarget.type === 'forest'
+              ? locationPickerTarget.forest
+              : formData.latitude == null ? null : formData}
+            onCancel={() => setLocationPickerTarget(null)}
+            onConfirm={async (position) => {
+              if (locationPickerTarget.type === 'new') {
+                setFormData({ ...formData, latitude: position.latitude, longitude: position.longitude });
+                setLocationPickerTarget(null);
+              } else if (await saveForestLocation(locationPickerTarget.forest.id, position)) {
+                setLocationPickerTarget(null);
+              }
+            }}
+          />
+        </React.Suspense>
       )}
     </div>
   );

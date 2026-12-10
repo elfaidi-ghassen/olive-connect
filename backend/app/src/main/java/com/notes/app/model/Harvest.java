@@ -1,6 +1,9 @@
 package com.notes.app.model;
 
 import org.springframework.data.annotation.Id;
+import org.springframework.data.mongodb.core.index.CompoundIndex;
+import org.springframework.data.mongodb.core.index.CompoundIndexes;
+import org.springframework.data.mongodb.core.index.Indexed;
 import org.springframework.data.mongodb.core.mapping.Document;
 
 import java.time.LocalDateTime;
@@ -9,11 +12,18 @@ import java.util.List;
 import java.util.UUID;
 
 @Document(collection = "harvests")
+@CompoundIndexes({
+    @CompoundIndex(
+        name = "staff_status_lookup_idx",
+        def = "{ 'staffIds': 1, 'status': 1 }"
+    )
+})
 public class Harvest {
 
     @Id
     private String id;
 
+    @Indexed(name = "farmer_lookup_idx")
     private String farmerId;
     private String forestId;
     private String forestName;

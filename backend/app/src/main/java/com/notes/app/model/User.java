@@ -1,6 +1,7 @@
 package com.notes.app.model;
 
 import org.springframework.data.annotation.Id;
+import org.springframework.data.mongodb.core.index.Indexed;
 import org.springframework.data.mongodb.core.mapping.Document;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
@@ -15,8 +16,12 @@ public class User implements UserDetails {
 
     @Id
     private String id;
+
+    @Indexed(name = "username_lookup_idx")
     private String username;
     private String password;
+
+    @Indexed(name = "role_lookup_idx")
     private String role; // admin, farmer, coordinator_general, coordinator_pressoir, coordinator_logistique
     
     // Embedded Data

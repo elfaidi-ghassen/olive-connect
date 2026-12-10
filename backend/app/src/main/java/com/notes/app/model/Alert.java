@@ -1,12 +1,14 @@
 package com.notes.app.model;
 
 import org.springframework.data.annotation.Id;
+import org.springframework.data.mongodb.core.index.CompoundIndex;
 import org.springframework.data.mongodb.core.mapping.Document;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.UUID;
 
 @Document(collection = "alerts")
+@CompoundIndex(name = "forest_created_at_lookup_idx", def = "{ 'forestId': 1, 'createdAt': -1 }")
 public class Alert {
     @Id
     private String id;

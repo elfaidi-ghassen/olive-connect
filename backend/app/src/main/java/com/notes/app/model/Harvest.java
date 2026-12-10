@@ -17,6 +17,7 @@ public class Harvest {
     private String farmerId;
     private String forestId;
     private String forestName;
+    private List<String> staffIds = new ArrayList<>();
 
     private String urgency; // NORMAL, URGENT
 
@@ -55,6 +56,11 @@ public class Harvest {
 
     public String getForestName() { return forestName; }
     public void setForestName(String forestName) { this.forestName = forestName; }
+
+    public List<String> getStaffIds() { return staffIds == null ? List.of() : staffIds; }
+    public void setStaffIds(List<String> staffIds) {
+        this.staffIds = staffIds == null ? new ArrayList<>() : new ArrayList<>(staffIds);
+    }
 
     public String getUrgency() { return urgency; }
     public void setUrgency(String urgency) { this.urgency = urgency; }

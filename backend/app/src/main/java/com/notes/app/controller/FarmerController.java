@@ -145,13 +145,7 @@ public class FarmerController {
             .map(Forest::getId)
             .toList();
 
-        List<Alert> allAlerts = alertRepository.findAll();
-        List<Alert> filtered = allAlerts.stream()
-            .filter(a -> forestIds.contains(a.getForestId()))
-            .sorted((a, b) -> b.getCreatedAt().compareTo(a.getCreatedAt()))
-            .toList();
-
-        return ResponseEntity.ok(filtered);
+        return ResponseEntity.ok(alertRepository.findByForestIdInOrderByCreatedAtDesc(forestIds));
     }
 
     @GetMapping("/notifications/unread")

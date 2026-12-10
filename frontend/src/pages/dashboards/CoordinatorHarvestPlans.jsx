@@ -13,6 +13,7 @@ import {
   Droplets,
   Eye,
   Factory,
+  MousePointer2,
   Plus,
   PackageCheck,
   Pin,
@@ -59,8 +60,23 @@ export function CoordinatorHarvestPlans() {
   const [groveGrid, setGroveGrid] = useState(null);
   const [gridLoading, setGridLoading] = useState(false);
   const [gridSavingTreeId, setGridSavingTreeId] = useState(null);
+  const [gridBatchSaving, setGridBatchSaving] = useState(false);
+  const [treeSelectionMode, setTreeSelectionMode] = useState(false);
+  const [isTreeDragSelecting, setIsTreeDragSelecting] = useState(false);
+  const [selectedTreeIds, setSelectedTreeIds] = useState([]);
   const [gridError, setGridError] = useState('');
   const pinStorageKey = `olive-connect:coordinator:pinned-harvests:${user?.id || 'default'}`;
+
+  useEffect(() => {
+    if (!treeSelectionMode) return undefined;
+    const stopSelecting = () => setIsTreeDragSelecting(false);
+    window.addEventListener('pointerup', stopSelecting);
+    window.addEventListener('pointercancel', stopSelecting);
+    return () => {
+      window.removeEventListener('pointerup', stopSelecting);
+      window.removeEventListener('pointercancel', stopSelecting);
+    };
+  }, [treeSelectionMode]);
 
   useEffect(() => {
     try {
@@ -163,6 +179,9 @@ export function CoordinatorHarvestPlans() {
     setSelectedGridHarvest(harvest);
     setGroveGrid(null);
     setGridError('');
+    setTreeSelectionMode(false);
+    setIsTreeDragSelecting(false);
+    setSelectedTreeIds([]);
     setGridLoading(true);
     try {
       const response = await fetch(
@@ -184,10 +203,13 @@ export function CoordinatorHarvestPlans() {
     setSelectedGridHarvest(null);
     setGroveGrid(null);
     setGridError('');
+    setTreeSelectionMode(false);
+    setIsTreeDragSelecting(false);
+    setSelectedTreeIds([]);
   };
 
   const advanceTree = async (tree) => {
-    if (!selectedGridHarvest || !groveGrid || gridSavingTreeId) return;
+    if (!selectedGridHarvest || !groveGrid || gridSavingTreeId || gridBatchSaving) return;
     const newStatus = getNextTreeStatus(tree.lifecycleStatus);
     if (!newStatus) return;
 
@@ -222,6 +244,78 @@ export function CoordinatorHarvestPlans() {
       toast.error(error.message || 'Unable to update tree status.');
     } finally {
       setGridSavingTreeId(null);
+    }
+  };
+
+  const selectTreeForBatch = (tree) => {
+    if (!getNextTreeStatus(tree.lifecycleStatus) || gridBatchSaving) return;
+
+    setSelectedTreeIds((current) => {
+      if (current.includes(tree.id)) return current;
+
+      const selectedStatus = groveGrid?.trees.find((groveTree) => current.includes(groveTree.id))?.lifecycleStatus;
+      if (selectedStatus && selectedStatus !== tree.lifecycleStatus) return current;
+      return [...current, tree.id];
+    });
+  };
+
+  const startTreeDragSelection = (event, tree) => {
+    if (event.pointerType !== 'mouse' || event.button !== 0) return;
+    event.preventDefault();
+    setIsTreeDragSelecting(true);
+    selectTreeForBatch(tree);
+  };
+
+  const continueTreeDragSelection = (event, tree) => {
+    if (!isTreeDragSelecting || event.pointerType !== 'mouse' || (event.buttons & 1) !== 1) return;
+    selectTreeForBatch(tree);
+  };
+
+  const advanceSelectedTrees = async () => {
+    if (!selectedGridHarvest || !groveGrid || selectedTreeIds.length === 0 || gridSavingTreeId || gridBatchSaving) return;
+    const selectedTrees = groveGrid.trees.filter((tree) => selectedTreeIds.includes(tree.id));
+    const newStatus = getNextTreeStatus(selectedTrees[0]?.lifecycleStatus);
+    if (!newStatus || selectedTrees.some((tree) => getNextTreeStatus(tree.lifecycleStatus) !== newStatus)) return;
+
+    setGridBatchSaving(true);
+    try {
+      const response = await fetch(
+        `/api/coordinators/general/harvest-plans/${selectedGridHarvest.id}/grove-grid/batch-trees`,
+        {
+          method: 'PATCH',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${localStorage.getItem('token')}`,
+          },
+          body: JSON.stringify({
+            treeIds: selectedTrees.map((tree) => tree.id),
+            newStatus,
+          }),
+        },
+      );
+      if (!response.ok) {
+        throw new Error(await response.text() || `Bulk tree update failed (${response.status})`);
+      }
+
+      const updatedGrid = await response.json();
+      const harvestedTreeCount = updatedGrid.trees.filter(
+        (groveTree) => groveTree.lifecycleStatus === 'harvested',
+      ).length;
+      setGroveGrid(updatedGrid);
+      setHarvests((current) => current.map((plan) => (
+        plan.id === selectedGridHarvest.id
+          ? { ...plan, treeCount: updatedGrid.trees.length, harvestedTreeCount }
+          : plan
+      )));
+      setSelectedTreeIds([]);
+      setTreeSelectionMode(false);
+      setIsTreeDragSelecting(false);
+      toast.success(`${selectedTrees.length} trees advanced to ${formatStatus(newStatus)}.`);
+    } catch (error) {
+      console.error(error);
+      toast.error(error.message || 'Unable to update selected trees.');
+    } finally {
+      setGridBatchSaving(false);
     }
   };
 
@@ -315,6 +409,9 @@ export function CoordinatorHarvestPlans() {
   const originalStaffIdSet = new Set(originalStaffIds);
   const assignmentsChanged = selectedStaffIds.length !== originalStaffIds.length
     || selectedStaffIds.some((id) => !originalStaffIdSet.has(id));
+  const selectedGridTrees = groveGrid?.trees.filter((tree) => selectedTreeIds.includes(tree.id)) || [];
+  const selectedGridStatus = selectedGridTrees[0]?.lifecycleStatus;
+  const selectedNextTreeStatus = getNextTreeStatus(selectedGridStatus);
 
   const isAvailableInDraft = (member) => {
     if (member.available) return true;
@@ -883,7 +980,7 @@ export function CoordinatorHarvestPlans() {
         <div
           className="fixed inset-0 z-[60] overflow-y-auto bg-black/70 p-4 backdrop-blur-sm"
           onMouseDown={(event) => {
-            if (event.target === event.currentTarget && !gridSavingTreeId) closeGroveGrid();
+            if (event.target === event.currentTarget && !gridSavingTreeId && !gridBatchSaving) closeGroveGrid();
           }}
         >
           <div className="flex min-h-full items-start justify-center py-6">
@@ -908,9 +1005,10 @@ export function CoordinatorHarvestPlans() {
                 <button
                   type="button"
                   onClick={closeGroveGrid}
-                  disabled={Boolean(gridSavingTreeId)}
-                  className="shrink-0 p-1 text-gray-400 transition-colors hover:text-black disabled:opacity-40"
+                  disabled={Boolean(gridSavingTreeId) || gridBatchSaving}
+                  className="flex h-11 w-11 shrink-0 items-center justify-center border-2 border-gray-200 bg-white text-gray-500 transition-colors hover:border-gray-400 hover:text-gray-900 disabled:opacity-40"
                   aria-label="Close grove grid"
+                  title="Close grove grid"
                 >
                   <X size={24} />
                 </button>
@@ -922,8 +1020,47 @@ export function CoordinatorHarvestPlans() {
                     ? `${groveGrid.trees.filter((tree) => tree.lifecycleStatus === 'harvested').length} of ${groveGrid.trees.length} trees harvested`
                     : 'Loading tree progress...'}
                 </p>
-                <p className="text-xs font-medium text-gray-500">Select a tree to advance it one lifecycle step.</p>
+                <div className="flex flex-wrap items-center gap-3">
+                  <p className="text-xs font-medium text-gray-500">
+                    {treeSelectionMode
+                      ? 'Drag across trees at the same stage; release to finish selecting.'
+                      : 'Click one tree to advance it, or enable drag-select for several.'}
+                  </p>
+                  {isGeneralCoordinator && groveGrid && (
+                    <button
+                      type="button"
+                      aria-pressed={treeSelectionMode}
+                      disabled={Boolean(gridSavingTreeId) || gridBatchSaving}
+                      onClick={() => {
+                        setTreeSelectionMode((enabled) => !enabled);
+                        setIsTreeDragSelecting(false);
+                        setSelectedTreeIds([]);
+                      }}
+                      className={`inline-flex min-h-11 shrink-0 items-center gap-2 border-2 px-4 text-xs font-black uppercase tracking-wide transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
+                        treeSelectionMode
+                          ? 'border-amber-500 bg-amber-50 text-amber-900 hover:bg-amber-100'
+                          : 'border-olive-900 bg-white text-olive-900 hover:bg-olive-900 hover:text-white'
+                      }`}
+                    >
+                      <MousePointer2 size={16} />
+                      {treeSelectionMode ? 'Exit drag-select' : 'Drag to select'}
+                    </button>
+                  )}
+                </div>
               </div>
+
+              {treeSelectionMode && groveGrid && (
+                <div className="flex flex-wrap items-center justify-between gap-3 border-b-2 border-olive-100 bg-olive-50 px-5 py-3">
+                  <p className="text-sm font-bold text-olive-900">
+                    {selectedTreeIds.length > 0
+                      ? `${selectedTreeIds.length} ${formatStatus(selectedGridStatus)} tree${selectedTreeIds.length === 1 ? '' : 's'} selected`
+                      : 'Click and hold, then drag across trees at the same lifecycle stage.'}
+                  </p>
+                  <span className="min-w-10 border-2 border-olive-200 bg-white px-3 py-1 text-center text-sm font-black text-olive-900">
+                    {selectedTreeIds.length}
+                  </span>
+                </div>
+              )}
 
               {gridError ? (
                 <div className="m-5 border-2 border-red-200 bg-red-50 p-5 text-sm font-bold text-red-700">
@@ -940,16 +1077,41 @@ export function CoordinatorHarvestPlans() {
                     {groveGrid.trees.map((tree) => {
                       const nextTreeStatus = getNextTreeStatus(tree.lifecycleStatus);
                       const isPixelMode = groveGrid.trees.length > 100;
+                      const isTreeSelected = selectedTreeIds.includes(tree.id);
+                      const selectedStatusMismatch = selectedGridStatus && selectedGridStatus !== tree.lifecycleStatus;
                       return (
                         <button
                           key={tree.id}
                           type="button"
-                          onClick={() => advanceTree(tree)}
-                          disabled={!nextTreeStatus || Boolean(gridSavingTreeId)}
-                          aria-label={`Tree row ${tree.row}, column ${tree.col}: ${formatStatus(tree.lifecycleStatus)}${nextTreeStatus ? `; advance to ${formatStatus(nextTreeStatus)}` : ''}`}
-                          title={`Row ${tree.row}, column ${tree.col} - ${formatStatus(tree.lifecycleStatus)}${nextTreeStatus ? ` to ${formatStatus(nextTreeStatus)}` : ''}`}
+                          onClick={() => (treeSelectionMode ? selectTreeForBatch(tree) : advanceTree(tree))}
+                          onPointerDown={(event) => {
+                            if (treeSelectionMode) startTreeDragSelection(event, tree);
+                          }}
+                          onPointerEnter={(event) => {
+                            if (treeSelectionMode) continueTreeDragSelection(event, tree);
+                          }}
+                          disabled={
+                            (!nextTreeStatus && !treeSelectionMode)
+                            || Boolean(gridSavingTreeId)
+                            || gridBatchSaving
+                          }
+                          aria-disabled={
+                            treeSelectionMode && (!nextTreeStatus || Boolean(selectedStatusMismatch))
+                          }
+                          aria-pressed={treeSelectionMode ? isTreeSelected : undefined}
+                          aria-label={`Tree row ${tree.row}, column ${tree.col}: ${formatStatus(tree.lifecycleStatus)}${treeSelectionMode
+                            ? `; ${isTreeSelected ? 'deselect' : 'select'} for bulk update`
+                            : nextTreeStatus ? `; advance to ${formatStatus(nextTreeStatus)}` : ''}`}
+                          title={`Row ${tree.row}, column ${tree.col} - ${formatStatus(tree.lifecycleStatus)}${treeSelectionMode
+                            ? `; ${isTreeSelected ? 'deselect' : 'select'} for bulk update`
+                            : nextTreeStatus ? ` to ${formatStatus(nextTreeStatus)}` : ''}`}
                           className={`relative flex items-center justify-center border transition-transform hover:scale-110 disabled:cursor-default disabled:hover:scale-100 ${getTreeStatusStyle(tree.lifecycleStatus)} ${
                             isPixelMode ? 'h-4 w-4' : 'h-10 w-10 sm:h-12 sm:w-12'
+                          } ${treeSelectionMode && (!nextTreeStatus || selectedStatusMismatch)
+                            ? 'cursor-not-allowed opacity-50'
+                            : treeSelectionMode ? 'cursor-crosshair' : ''
+                          } ${
+                            isTreeSelected ? 'z-10 ring-2 ring-amber-500 ring-offset-1' : ''
                           }`}
                         >
                           {!isPixelMode && (
@@ -983,9 +1145,41 @@ export function CoordinatorHarvestPlans() {
                     </span>
                   ))}
                 </div>
-                <button type="button" onClick={closeGroveGrid} disabled={Boolean(gridSavingTreeId)} className="btn-secondary">
-                  Close
-                </button>
+                <div className="flex flex-wrap items-center justify-end gap-2">
+                  {treeSelectionMode && (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => setSelectedTreeIds([])}
+                        disabled={!selectedTreeIds.length || gridBatchSaving}
+                        className="inline-flex min-h-11 items-center gap-2 border-2 border-gray-300 bg-white px-4 text-xs font-black uppercase tracking-wide text-gray-700 transition-colors hover:border-gray-500 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-40"
+                      >
+                        <X size={15} /> Clear
+                      </button>
+                      <button
+                        type="button"
+                        onClick={advanceSelectedTrees}
+                        disabled={!selectedTreeIds.length || !selectedNextTreeStatus || gridBatchSaving}
+                        className="inline-flex min-h-11 items-center gap-2 border-2 border-olive-900 bg-olive-900 px-4 text-xs font-black uppercase tracking-wide text-white transition-colors hover:bg-olive-700 disabled:cursor-not-allowed disabled:opacity-40"
+                      >
+                        {gridBatchSaving
+                          ? 'Updating...'
+                          : selectedTreeIds.length
+                            ? `Advance ${selectedTreeIds.length} to ${formatStatus(selectedNextTreeStatus)}`
+                            : 'Advance selected'}
+                        <ArrowRight size={15} />
+                      </button>
+                    </>
+                  )}
+                  <button
+                    type="button"
+                    onClick={closeGroveGrid}
+                    disabled={Boolean(gridSavingTreeId) || gridBatchSaving}
+                    className="btn-secondary min-h-11 px-5 py-2 text-xs"
+                  >
+                    Close
+                  </button>
+                </div>
               </footer>
             </section>
           </div>

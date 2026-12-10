@@ -29,8 +29,7 @@ public class HarvestStaffAvailabilityService {
     }
 
     public boolean isAssignedToActiveHarvest(String staffId) {
-        return harvestRepository.findByStaffIdsContaining(staffId).stream()
-            .anyMatch(harvest -> STAFFING_STATUSES.contains(harvest.getStatus()));
+        return harvestRepository.existsByStaffIdsContainingAndStatusIn(staffId, STAFFING_STATUSES);
     }
 
     public void refreshAvailability(Collection<String> staffIds) {

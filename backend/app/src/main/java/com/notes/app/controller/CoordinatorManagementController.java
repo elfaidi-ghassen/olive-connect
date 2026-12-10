@@ -18,6 +18,7 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -211,6 +212,56 @@ public class CoordinatorManagementController {
         return ResponseEntity.ok(toGroveGrid(forest));
     }
 
+    @PatchMapping(value = "/harvest-plans/{id}/grove-grid/batch-trees", consumes = "application/json")
+    public ResponseEntity<?> advanceGroveTrees(
+        @PathVariable String id,
+        @RequestBody TreeStatusBatchRequest request
+    ) {
+        if (request == null || request.treeIds() == null || request.treeIds().isEmpty()
+            || request.newStatus() == null || request.newStatus().isBlank()
+            || request.treeIds().stream().anyMatch(treeId -> treeId == null || treeId.isBlank())) {
+            return ResponseEntity.badRequest().body("Tree IDs and a target status must be provided.");
+        }
+        if (new HashSet<>(request.treeIds()).size() != request.treeIds().size()) {
+            return ResponseEntity.badRequest().body("Tree IDs must be unique.");
+        }
+
+        HarvestGrove harvestGrove = findHarvestGrove(id);
+        Forest forest = harvestGrove.forest();
+        Map<String, Tree> treesById = new HashMap<>();
+        for (Tree tree : forest.getTrees()) {
+            if (tree != null && tree.getId() != null) {
+                treesById.putIfAbsent(tree.getId(), tree);
+            }
+        }
+
+        List<Tree> selectedTrees = new ArrayList<>();
+        for (String treeId : request.treeIds()) {
+            Tree tree = treesById.get(treeId);
+            if (tree == null) {
+                return ResponseEntity.badRequest().body("Unknown tree ID: " + treeId);
+            }
+            String expectedNextStatus = nextTreeStatus(tree.getLifecycleStatus());
+            if (!request.newStatus().equals(expectedNextStatus)) {
+                return ResponseEntity.badRequest().body(
+                    "All selected trees must advance one lifecycle status at a time."
+                );
+            }
+            selectedTrees.add(tree);
+        }
+
+        selectedTrees.forEach(tree -> tree.setLifecycleStatus(request.newStatus()));
+        boolean allHarvested = !forest.getTrees().isEmpty()
+            && forest.getTrees().stream()
+                .allMatch(tree -> tree != null && "harvested".equals(tree.getLifecycleStatus()));
+        if (allHarvested) {
+            forest.setStatus("harvested");
+        }
+
+        userRepository.save(harvestGrove.farmer());
+        return ResponseEntity.ok(toGroveGrid(forest));
+    }
+
     @PutMapping("/harvest-plans/{id}/staff")
     public ResponseEntity<?> assignStaff(
         @PathVariable String id,
@@ -348,6 +399,8 @@ public class CoordinatorManagementController {
     public record StaffRequest(String name, String category, Boolean available) {}
 
     public record StaffAssignmentRequest(List<String> staffIds) {}
+
+    public record TreeStatusBatchRequest(List<String> treeIds, String newStatus) {}
 
     public record FarmerDirectoryEntry(String id, String username, int forestCount, long treeCount) {}
 

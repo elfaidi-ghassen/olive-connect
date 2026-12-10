@@ -119,6 +119,34 @@ public class CoordinatorController {
         return ResponseEntity.ok(overview);
     }
 
+    @GetMapping("/general/forests")
+    public List<CoordinatorForestMapEntry> getFarmerForests() {
+        return userRepository.findByRole("farmer").stream()
+            .sorted(Comparator.comparing(
+                User::getUsername,
+                Comparator.nullsLast(String.CASE_INSENSITIVE_ORDER)
+            ))
+            .filter(farmer -> farmer.getForests() != null)
+            .flatMap(farmer -> farmer.getForests().stream()
+                .filter(forest -> forest != null)
+                .map(forest -> new CoordinatorForestMapEntry(
+                    forest.getId(),
+                    forest.getName(),
+                    forest.getLocation(),
+                    forest.getLatitude(),
+                    forest.getLongitude(),
+                    farmer.getId(),
+                    farmer.getUsername(),
+                    forest.getTrees() == null
+                        ? List.of()
+                        : forest.getTrees().stream()
+                            .filter(tree -> tree != null)
+                            .map(Tree::getLifecycleStatus)
+                            .toList()
+                )))
+            .toList();
+    }
+
     @GetMapping("/harvest-plans")
     public List<HarvestPlanProgress> getHarvestPlans() {
         Map<String, Forest> grovesById = new HashMap<>();
@@ -175,4 +203,15 @@ public class CoordinatorController {
     }
 
     public record HarvestPlanProgress(Harvest harvest, int treeCount, long harvestedTreeCount) {}
+
+    public record CoordinatorForestMapEntry(
+        String id,
+        String name,
+        String location,
+        Double latitude,
+        Double longitude,
+        String farmerId,
+        String farmerName,
+        List<String> treeStatuses
+    ) {}
 }

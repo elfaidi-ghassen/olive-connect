@@ -25,6 +25,45 @@
   }
 }
 
+.forest-map-marker-icon {
+  background: transparent;
+  border: 0;
+}
+
+.forest-map-marker {
+  position: relative;
+  display: flex;
+  width: var(--marker-size, 64px);
+  height: var(--marker-size, 64px);
+  align-items: center;
+  justify-content: center;
+  filter: drop-shadow(0 2px 3px rgb(25 39 25 / 25%));
+}
+
+.forest-map-marker-ring {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+  transform: rotate(-90deg);
+}
+
+.forest-map-marker-center {
+  display: flex;
+  width: 54%;
+  height: 54%;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #dfe5da;
+  border-radius: 9999px;
+  background: #fff;
+}
+
+.forest-map-marker-tree {
+  width: 68%;
+  height: 68%;
+  color: #243724;
+}
+
 @utility btn-primary {
   @apply px-6 py-3 bg-olive-900 text-white font-bold uppercase tracking-wider text-sm
          hover:bg-olive-700 transition-all duration-200 border-2 border-olive-900

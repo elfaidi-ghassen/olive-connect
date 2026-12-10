@@ -89,18 +89,21 @@ function MapBounds({ points }) {
   const map = useMap()
 
   useEffect(() => {
+    const fitMap = () => {
+      if (points.length === 0) {
+        map.setView(TUNISIA_CENTER, 6)
+      } else if (points.length === 1) {
+        map.setView(points[0], 13)
+      } else {
+        map.fitBounds(points, { padding: [48, 48], maxZoom: 12 })
+      }
+    }
     const resizeObserver = new ResizeObserver(() => {
       map.invalidateSize({ animate: false, pan: false })
+      fitMap()
     })
     resizeObserver.observe(map.getContainer())
-
-    if (points.length === 0) {
-      map.setView(TUNISIA_CENTER, 6)
-    } else if (points.length === 1) {
-      map.setView(points[0], 13)
-    } else {
-      map.fitBounds(points, { padding: [48, 48], maxZoom: 12 })
-    }
+    fitMap()
 
     return () => resizeObserver.disconnect()
   }, [map, points])

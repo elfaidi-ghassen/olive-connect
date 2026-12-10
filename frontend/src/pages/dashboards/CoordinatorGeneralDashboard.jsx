@@ -106,7 +106,7 @@ export function CoordinatorGeneralDashboard() {
     <div className="space-y-8">
       <div className="flex items-end justify-between border-b-2 border-gray-100 pb-6">
         <div>
-          <h1 className="text-4xl font-black tracking-tight text-olive-900">Operations Overview</h1>
+          <h1 className="text-4xl font-black tracking-tight text-olive-900">Overview</h1>
           <p className="mt-2 font-medium text-gray-500">A live view of farmers, groves, and harvest activity.</p>
         </div>
         <button

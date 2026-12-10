@@ -2,9 +2,15 @@ package com.notes.app.service;
 
 import com.notes.app.model.Harvest;
 import com.notes.app.model.HarvestLog;
+import com.notes.app.model.Forest;
+import com.notes.app.model.Tree;
+import com.notes.app.model.User;
 import com.notes.app.repository.HarvestRepository;
+import com.notes.app.repository.UserRepository;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDateTime;
 import java.util.*;
@@ -14,13 +20,16 @@ public class HarvestService {
 
     private final HarvestRepository harvestRepository;
     private final HarvestStaffAvailabilityService staffAvailabilityService;
+    private final UserRepository userRepository;
 
     public HarvestService(
         HarvestRepository harvestRepository,
-        HarvestStaffAvailabilityService staffAvailabilityService
+        HarvestStaffAvailabilityService staffAvailabilityService,
+        UserRepository userRepository
     ) {
         this.harvestRepository = harvestRepository;
         this.staffAvailabilityService = staffAvailabilityService;
+        this.userRepository = userRepository;
     }
 
     // Define valid transitions: Current Status -> [Allowed Next Statuses]
@@ -50,13 +59,27 @@ public class HarvestService {
                                 Double weightKg, Double oilLiters, 
                                 Authentication auth) {
         Harvest harvest = harvestRepository.findById(harvestId)
-            .orElseThrow(() -> new RuntimeException("Harvest not found"));
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Harvest not found."));
 
         String currentStatus = harvest.getStatus();
         List<String> allowedNext = VALID_TRANSITIONS.getOrDefault(currentStatus, Collections.emptyList());
 
         if (!allowedNext.contains(newStatus)) {
-            throw new RuntimeException("Invalid transition from " + currentStatus + " to " + newStatus);
+            throw new ResponseStatusException(
+                HttpStatus.BAD_REQUEST,
+                "Invalid transition from " + currentStatus + " to " + newStatus + "."
+            );
+        }
+        requireTransitionRole(currentStatus, newStatus, auth);
+
+        if ("PRESSING".equals(newStatus) && !isPositiveFinite(weightKg)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "A positive olive weight in kg is required.");
+        }
+        if ("PRESSED".equals(newStatus) && !isPositiveFinite(oilLiters)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "A positive oil volume in liters is required.");
+        }
+        if ("GATHERED".equals(newStatus)) {
+            requireAllTreesHarvested(harvest);
         }
 
         // Update production metrics if provided by coordinator
@@ -86,6 +109,57 @@ public class HarvestService {
             staffAvailabilityService.refreshAvailability(harvest.getStaffIds());
         }
         return savedHarvest;
+    }
+
+    private void requireTransitionRole(String currentStatus, String newStatus, Authentication auth) {
+        String requiredRole;
+        if (("PLANNED".equals(currentStatus) && "GATHERING".equals(newStatus))
+            || ("GATHERING".equals(currentStatus) && "GATHERED".equals(newStatus))
+            || ("GATHERED".equals(currentStatus) && "IN_TRANSIT".equals(newStatus))
+            || ("DELIVERED".equals(currentStatus) && "COMPLETED".equals(newStatus))) {
+            requiredRole = "ROLE_COORDINATOR_GENERAL";
+        } else if (("IN_TRANSIT".equals(currentStatus) && "PRESSING".equals(newStatus))
+            || ("PRESSED".equals(currentStatus) && "DELIVERED".equals(newStatus))) {
+            requiredRole = "ROLE_COORDINATOR_LOGISTIQUE";
+        } else if ("PRESSING".equals(currentStatus) && "PRESSED".equals(newStatus)) {
+            requiredRole = "ROLE_COORDINATOR_PRESSOIR";
+        } else {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "This role cannot perform the requested transition.");
+        }
+
+        boolean authorized = auth != null && auth.getAuthorities().stream()
+            .anyMatch(authority -> requiredRole.equals(authority.getAuthority()));
+        if (!authorized) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Your coordinator role cannot perform this transition.");
+        }
+    }
+
+    private void requireAllTreesHarvested(Harvest harvest) {
+        if (harvest.getForestId() == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Harvest plan has no grove assigned.");
+        }
+        User farmer = userRepository.findById(harvest.getFarmerId())
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Harvest owner not found."));
+        List<Forest> forests = farmer.getForests();
+        Forest forest = forests == null ? null : forests.stream()
+            .filter(candidate -> candidate != null && harvest.getForestId().equals(candidate.getId()))
+            .findFirst()
+            .orElse(null);
+        if (forest == null || forest.getTrees() == null || forest.getTrees().isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "The harvest grove has no tree data.");
+        }
+        boolean allHarvested = forest.getTrees().stream()
+            .allMatch(tree -> tree != null && "harvested".equals(tree.getLifecycleStatus()));
+        if (!allHarvested) {
+            throw new ResponseStatusException(
+                HttpStatus.CONFLICT,
+                "Every tree in the grove must be marked harvested before this plan can move to gathered."
+            );
+        }
+    }
+
+    private static boolean isPositiveFinite(Double value) {
+        return value != null && Double.isFinite(value) && value > 0;
     }
 
     private void addLog(Harvest harvest, String actor, String action, Map<String, Object> details) {

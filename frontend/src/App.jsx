@@ -10,6 +10,7 @@ import { FarmerDashboard } from './pages/dashboards/FarmerDashboard'
 import { CoordinatorGeneralDashboard } from './pages/dashboards/CoordinatorGeneralDashboard'
 import { CoordinatorHarvestPlans } from './pages/dashboards/CoordinatorHarvestPlans'
 import { CoordinatorStaff } from './pages/dashboards/CoordinatorStaff'
+import { CoordinatorFarmers } from './pages/dashboards/CoordinatorFarmers'
 import { CoordinatorPressoirDashboard } from './pages/dashboards/CoordinatorPressoirDashboard'
 import { AdminOverview } from './pages/dashboards/AdminOverview'
 import { FarmerOverview } from './pages/dashboards/FarmerOverview'
@@ -43,6 +44,8 @@ function RoleBasedDashboard() {
       return <Navigate to="/admin/overview" replace />;
     case 'coordinator_general':
       return <Navigate to="/coord-general/overview" replace />;
+    case 'coordinator_logistique':
+      return <Navigate to="/logistics/harvest-plans" replace />;
     case 'coordinator_pressoir':
       return <CoordinatorPressoirDashboard />;
     case 'farmer':
@@ -71,10 +74,13 @@ const router = createBrowserRouter([
       { path: '/coord-general/overview', element: <CoordinatorGeneralDashboard /> },
       { path: '/coord-general/harvest-plans', element: <CoordinatorHarvestPlans /> },
       { path: '/coord-general/staff', element: <CoordinatorStaff /> },
-      { path: '/coord-general/farmers', element: <div className="p-8"><h1 className="text-3xl font-black">FARMER DIRECTORY</h1></div> },
+      { path: '/coord-general/farmers', element: <CoordinatorFarmers /> },
       { path: '/coord-general/reports', element: <div className="p-8"><h1 className="text-3xl font-black">OPERATIONAL REPORTS</h1></div> },
 
+      // Logistics Routes
+      { path: '/logistics/harvest-plans', element: <CoordinatorHarvestPlans /> },
       // Pressoir Routes
+      { path: '/pressoir/harvest-plans', element: <CoordinatorHarvestPlans /> },
       { path: '/pressoir/quality', element: <div className="p-8"><h1 className="text-3xl font-black">QUALITY CONTROL</h1></div> },
       { path: '/pressoir/inventory', element: <div className="p-8"><h1 className="text-3xl font-black">INVENTORY LOG</h1></div> },
 

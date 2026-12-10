@@ -7,6 +7,7 @@ import org.springframework.security.config.annotation.authentication.configurati
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
@@ -44,8 +45,11 @@ public class SecurityConfig {
                 // Role-Specific Endpoints
                 .requestMatchers("/api/admin/**").hasRole("ADMIN")
                 .requestMatchers("/api/farmer/**").hasRole("FARMER") // Explicit Farmer Access
+                .requestMatchers(HttpMethod.PATCH, "/api/harvest/*/status")
+                    .hasAnyRole("COORDINATOR_GENERAL", "COORDINATOR_PRESSOIR", "COORDINATOR_LOGISTIQUE")
                 .requestMatchers("/api/coordinators/general/**").hasRole("COORDINATOR_GENERAL")
-                .requestMatchers("/api/coordinators/**").hasAnyRole("COORDINATOR_GENERAL", "COORDINATOR_PRESSOIR", "COORDINATEUR_LOGISTIQUE")
+                .requestMatchers("/api/coordinators/**")
+                    .hasAnyRole("COORDINATOR_GENERAL", "COORDINATOR_PRESSOIR", "COORDINATOR_LOGISTIQUE")
                 
                 // Everything else requires a valid token
                 .anyRequest().authenticated()

@@ -119,6 +119,38 @@ public class CoordinatorController {
         return ResponseEntity.ok(overview);
     }
 
+    @GetMapping("/harvest-plans")
+    public List<HarvestPlanProgress> getHarvestPlans() {
+        Map<String, Forest> grovesById = new HashMap<>();
+        for (User farmer : userRepository.findByRole("farmer")) {
+            if (farmer.getForests() == null) {
+                continue;
+            }
+            for (Forest forest : farmer.getForests()) {
+                if (forest != null && forest.getId() != null) {
+                    grovesById.putIfAbsent(forest.getId(), forest);
+                }
+            }
+        }
+
+        return harvestRepository.findAll().stream()
+            .sorted(Comparator.comparing(
+                Harvest::getPlannedStartDate,
+                Comparator.nullsLast(Comparator.naturalOrder())
+            ))
+            .map(harvest -> {
+                Forest forest = grovesById.get(harvest.getForestId());
+                List<Tree> trees = forest == null || forest.getTrees() == null
+                    ? List.of()
+                    : forest.getTrees();
+                long harvestedTreeCount = trees.stream()
+                    .filter(tree -> tree != null && "harvested".equals(tree.getLifecycleStatus()))
+                    .count();
+                return new HarvestPlanProgress(harvest, trees.size(), harvestedTreeCount);
+            })
+            .toList();
+    }
+
     private static Map<String, Integer> emptyCounts(List<String> keys) {
         Map<String, Integer> counts = new LinkedHashMap<>();
         keys.forEach(key -> counts.put(key, 0));
@@ -141,4 +173,6 @@ public class CoordinatorController {
         summary.put("plannedStartDate", harvest.getPlannedStartDate());
         return summary;
     }
+
+    public record HarvestPlanProgress(Harvest harvest, int treeCount, long harvestedTreeCount) {}
 }

@@ -43,14 +43,17 @@ export function FarmerHarvests() {
     } catch (err) { console.error(err); }
   };
 
-  // ✅ FIX #1: Filter out forests that already have active harvests
   const getAvailableForests = () => {
     const activeForestIds = new Set(
       harvests
         .filter(h => h.status !== 'COMPLETED')
         .map(h => h.forestId)
     );
-    return forests.filter(f => !activeForestIds.has(f.id));
+    return forests.filter(f => (
+      !activeForestIds.has(f.id)
+      && f.trees?.length > 0
+      && f.trees.every(tree => tree?.lifecycleStatus === 'fruiting')
+    ));
   };
 
   const createHarvest = async (e) => {
@@ -60,29 +63,41 @@ export function FarmerHarvests() {
     const token = localStorage.getItem('token');
     const selectedForest = forests.find(f => f.id === formData.forestId);
     
-    const res = await fetch('/api/harvest', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
-      body: JSON.stringify({
-        forestId: formData.forestId,
-        forestName: selectedForest?.name || 'Unknown',
-        urgency: formData.urgency,
-        farmerId: user.id,
-        plannedStartDate: formData.plannedStart ? new Date(formData.plannedStart).toISOString() : null,
-        plannedEndDate: formData.plannedEnd ? new Date(formData.plannedEnd).toISOString() : null,
-        // ✅ FIX #4: Initialize effective dates as null
-        effectiveStartDate: null,
-        effectiveEndDate: null
-      })
-    });
+    try {
+      const res = await fetch('/api/harvest', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+        body: JSON.stringify({
+          forestId: formData.forestId,
+          forestName: selectedForest?.name || 'Unknown',
+          urgency: formData.urgency,
+          farmerId: user.id,
+          plannedStartDate: formData.plannedStart ? new Date(formData.plannedStart).toISOString() : null,
+          plannedEndDate: formData.plannedEnd ? new Date(formData.plannedEnd).toISOString() : null,
+          effectiveStartDate: null,
+          effectiveEndDate: null
+        })
+      });
 
-    if (res.ok) {
+      if (!res.ok) {
+        const responseText = await res.text();
+        let message = responseText;
+        try {
+          const errorBody = JSON.parse(responseText);
+          message = errorBody.message || errorBody.detail || errorBody.error || responseText;
+        } catch {
+          message = responseText;
+        }
+        throw new Error(message || 'Failed to create harvest plan.');
+      }
+
       toast.success("Harvest plan created!");
       setIsModalOpen(false);
       setFormData({ forestId: '', urgency: 'NORMAL', plannedStart: '', plannedEnd: '' });
       fetchData();
-    } else {
-      toast.error("Failed to create plan");
+    } catch (error) {
+      console.error(error);
+      toast.error(error.message || 'Failed to create harvest plan.');
     }
   };
 
@@ -213,12 +228,11 @@ export function FarmerHarvests() {
             <p className="text-sm text-gray-500 mb-6">Schedule your next olive harvest</p>
             
             <form onSubmit={createHarvest} className="space-y-5">
-              {/* ✅ FIX #1: Only shows forests without active harvests */}
               <div>
                 <label className="block text-xs font-bold text-gray-400 uppercase mb-1.5">Select Forest</label>
                 {getAvailableForests().length === 0 ? (
                   <div className="p-3 bg-amber-50 border-2 border-amber-200 text-amber-800 text-sm font-medium rounded-none">
-                    All your forests currently have active harvest plans. Complete or cancel an existing plan first.
+                    A harvest plan requires a grove with no active plan and with every tree in the fruiting stage.
                   </div>
                 ) : (
                   <select 

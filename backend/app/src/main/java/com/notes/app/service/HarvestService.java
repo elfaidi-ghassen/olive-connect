@@ -44,14 +44,45 @@ public class HarvestService {
         VALID_TRANSITIONS.put("DELIVERED", Arrays.asList("COMPLETED"));
     }
 
-    public Harvest createHarvest(Harvest harvest, String actorRole) {
-        // ✅ FIX: Use plannedStartDate instead of non-existent setStartDate()
+    public Harvest createHarvest(Harvest harvest, String actorUsername) {
+        User farmer = userRepository.findByUsername(actorUsername)
+            .filter(user -> "farmer".equals(user.getRole()))
+            .orElseThrow(() -> new ResponseStatusException(
+                HttpStatus.FORBIDDEN,
+                "Only farmers can create harvest plans."
+            ));
+
+        if (harvest.getForestId() == null || harvest.getForestId().isBlank()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "A grove is required.");
+        }
+        List<Forest> forests = farmer.getForests();
+        Forest forest = forests == null ? null : forests.stream()
+            .filter(candidate -> candidate != null && harvest.getForestId().equals(candidate.getId()))
+            .findFirst()
+            .orElse(null);
+        if (forest == null) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Grove not found for this farmer.");
+        }
+        if (forest.getTrees() == null || forest.getTrees().isEmpty()
+            || forest.getTrees().stream()
+                .anyMatch(tree -> tree == null || !"fruiting".equals(tree.getLifecycleStatus()))) {
+            throw new ResponseStatusException(
+                HttpStatus.CONFLICT,
+                "Every tree in the grove must be fruiting before creating a harvest plan."
+            );
+        }
+
+        harvest.setFarmerId(farmer.getId());
+        harvest.setForestName(forest.getName());
+        harvest.setStatus("PLANNED");
+        harvest.setEffectiveStartDate(null);
+        harvest.setEffectiveEndDate(null);
         if (harvest.getPlannedStartDate() == null) {
             harvest.setPlannedStartDate(LocalDateTime.now());
         }
         harvest.setStaffIds(List.of());
         
-        addLog(harvest, actorRole, "CREATED", Map.of("urgency", harvest.getUrgency()));
+        addLog(harvest, actorUsername, "CREATED", Map.of("urgency", harvest.getUrgency()));
         return harvestRepository.save(harvest);
     }
 
@@ -104,9 +135,17 @@ public class HarvestService {
         addLog(harvest, auth.getName(), "STATUS_CHANGED", 
                Map.of("from", currentStatus, "to", newStatus, "details", details));
 
+        List<String> assignedStaffIds = List.of();
+        if ("COMPLETED".equals(newStatus)) {
+            assignedStaffIds = new ArrayList<>(harvest.getStaffIds());
+            harvest.setStaffIds(List.of());
+        }
+
         Harvest savedHarvest = harvestRepository.save(harvest);
         if ("PRESSING".equals(newStatus)) {
             staffAvailabilityService.refreshAvailability(harvest.getStaffIds());
+        } else if ("COMPLETED".equals(newStatus)) {
+            staffAvailabilityService.refreshAvailability(assignedStaffIds);
         }
         return savedHarvest;
     }

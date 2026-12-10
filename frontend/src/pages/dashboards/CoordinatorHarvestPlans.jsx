@@ -760,15 +760,31 @@ export function CoordinatorHarvestPlans() {
               {selectedHarvest.historyLog?.length > 0 && (
                 <section>
                   <h3 className="mb-3 text-xs font-black uppercase tracking-wide text-gray-500">Plan activity</h3>
-                  <div className="max-h-36 space-y-2 overflow-y-auto border-l-2 border-olive-200 pl-4">
-                    {selectedHarvest.historyLog.map((entry, index) => (
-                      <div key={`${entry.timestamp}-${index}`} className="text-xs">
-                        <span className="font-bold uppercase text-olive-800">
-                          {String(entry.action || 'Update').replace(/_/g, ' ')}
-                        </span>
-                        <span className="ml-2 text-gray-400">{formatDateTime(entry.timestamp)}</span>
-                      </div>
-                    ))}
+                  <div className="max-h-56 space-y-3 overflow-y-auto border-l-2 border-olive-200 pl-4">
+                    {selectedHarvest.historyLog.slice().reverse().map((entry, index) => {
+                      const details = formatHarvestLogDetails(entry);
+                      return (
+                        <div key={`${entry.timestamp}-${index}`} className="relative text-xs">
+                          <span className="absolute -left-[1.32rem] top-1 h-2 w-2 rounded-full bg-olive-500" />
+                          <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+                            <span className="font-bold uppercase text-olive-800">
+                              {getHarvestLogTitle(entry)}
+                            </span>
+                            <span className="text-gray-400">{formatDateTime(entry.timestamp)}</span>
+                          </div>
+                          {entry.actorRole && (
+                            <p className="mt-1 text-[10px] font-bold uppercase text-gray-500">
+                              By {entry.actorRole}
+                            </p>
+                          )}
+                          {details.length > 0 && (
+                            <div className="mt-1 space-y-0.5 text-gray-600">
+                              {details.map((detail) => <p key={detail}>{detail}</p>)}
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
                   </div>
                 </section>
               )}
@@ -1056,4 +1072,44 @@ function formatStatus(status) {
     .replace(/_/g, ' ')
     .toLowerCase()
     .replace(/\b\w/g, (letter) => letter.toUpperCase());
+}
+
+function formatHarvestLogDetails(entry) {
+  const details = entry.details && typeof entry.details === 'object' ? entry.details : {};
+  const nestedDetails = details.details && typeof details.details === 'object'
+    ? details.details
+    : {};
+  const values = { ...details, ...nestedDetails };
+  delete values.details;
+
+  const descriptions = [];
+  delete values.from;
+  delete values.to;
+
+  Object.entries(values).forEach(([key, value]) => {
+    if (value === null || value === undefined || value === '') return;
+    const label = key
+      .replace(/([a-z])([A-Z])/g, '$1 $2')
+      .replace(/_/g, ' ')
+      .replace(/\b\w/g, (letter) => letter.toUpperCase());
+    const formattedValue = typeof value === 'object'
+      ? JSON.stringify(value)
+      : String(value);
+    descriptions.push(`${label}: ${formattedValue}`);
+  });
+  return descriptions;
+}
+
+function getHarvestLogTitle(entry) {
+  const details = entry.details && typeof entry.details === 'object' ? entry.details : {};
+  const nestedDetails = details.details && typeof details.details === 'object'
+    ? details.details
+    : {};
+  const from = details.from || nestedDetails.from;
+  const to = details.to || nestedDetails.to;
+
+  if (entry.action === 'STATUS_CHANGED' && (from || to)) {
+    return `${formatStatus(from || 'Unknown')} → ${formatStatus(to || 'Unknown')}`;
+  }
+  return formatStatus(entry.action || 'Update');
 }

@@ -19,6 +19,7 @@ const menuItems = {
   ],
   coordinator_general: [
     { path: '/coord-general/overview', label: 'Overview', icon: LayoutDashboard },
+    { path: '/coord-general/forest-map', label: 'All Forests Map', icon: Map },
     { path: '/coord-general/harvest-plans', label: 'Harvest Plans', icon: ClipboardList },
     { path: '/coord-general/staff', label: 'Staff Management', icon: Users },
     { path: '/coord-general/farmers', label: 'Farmers', icon: Sprout },

@@ -13,6 +13,7 @@ import { CoordinatorHarvestPlans } from './pages/dashboards/CoordinatorHarvestPl
 import { CoordinatorStaff } from './pages/dashboards/CoordinatorStaff'
 import { CoordinatorFarmers } from './pages/dashboards/CoordinatorFarmers'
 import { CoordinatorPressoirDashboard } from './pages/dashboards/CoordinatorPressoirDashboard'
+import { CoordinatorLogistiqueDashboard } from './pages/dashboards/CoordinatorLogistiqueDashboard'
 import { AdminOverview } from './pages/dashboards/AdminOverview'
 import { FarmerOverview } from './pages/dashboards/FarmerOverview'
 import { FarmerHarvests } from './pages/dashboards/FarmerHarvests'
@@ -51,7 +52,7 @@ function RoleBasedDashboard() {
     case 'coordinator_general':
       return <Navigate to="/coord-general/overview" replace />;
     case 'coordinator_logistique':
-      return <Navigate to="/logistics/harvest-plans" replace />;
+      return <Navigate to="/logistics/overview" replace />;
     case 'coordinator_pressoir':
       return <CoordinatorPressoirDashboard />;
     case 'farmer':
@@ -92,6 +93,7 @@ const router = createBrowserRouter([
       { path: '/coord-general/reports', element: <div className="p-8"><h1 className="text-3xl font-black">OPERATIONAL REPORTS</h1></div> },
 
       // Logistics Routes
+      { path: '/logistics/overview', element: <CoordinatorLogistiqueDashboard /> },
       { path: '/logistics/harvest-plans', element: <CoordinatorHarvestPlans /> },
       // Pressoir Routes
       { path: '/pressoir/harvest-plans', element: <CoordinatorHarvestPlans /> },

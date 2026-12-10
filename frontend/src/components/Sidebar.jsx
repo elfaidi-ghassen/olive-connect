@@ -32,7 +32,7 @@ const menuItems = {
     { path: '/pressoir/inventory', label: 'Inventory', icon: Package },
   ],
   coordinator_logistique: [ // NEW
-    { path: '/', label: 'Logistics Hub', icon: Truck },
+    { path: '/logistics/overview', label: 'Overview', icon: Truck },
     { path: '/logistics/harvest-plans', label: 'Harvest Plans', icon: ClipboardList },
     { path: '/logistics/shipments', label: 'Shipments', icon: Package },
     { path: '/logistics/routes', label: 'Routes & Maps', icon: MapPin },
